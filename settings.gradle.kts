@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Sohail Mobile Zone"
+rootProject.name = "SYVEX"
 
 include(":app")
