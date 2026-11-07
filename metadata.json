@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix Sohail Mobile experiments",
+  "description": "Exact replica of Sohail Mobile Zone - Box Pack \u0026 Used Mobile Seller app with light and dark glassmorphic UI, inventory, sales, purchases, and payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
