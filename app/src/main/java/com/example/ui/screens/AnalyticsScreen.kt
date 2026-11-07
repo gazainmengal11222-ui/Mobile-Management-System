@@ -452,7 +452,7 @@ fun AnalyticsScreen(
                                     text = "$animInStockCount Phones",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = colors.ac
+                                    color = if (colors.isDark) Color(0xFFFBBF24) else Color(0xFF0F172A)
                                 )
                             }
                         }
@@ -461,6 +461,8 @@ fun AnalyticsScreen(
 
                 SectionHeader(text = "SELECT ANALYTICS MODULE (5 FUNCTIONAL OPTIONS)")
 
+                val analyticsModuleColor = if (colors.isDark) Color(0xFFFBBF24) else Color(0xFF0F172A)
+
                 // 1. Sales Analytics Option Card
                 StaggeredEntranceBox(index = 0, enabled = uiState.animationsEnabled) {
                     AnalyticsOptionCard(
@@ -468,7 +470,7 @@ fun AnalyticsScreen(
                         title = "Sales Analytics",
                         subtitle = "Revenue, sold phones count, best-selling brands & average selling price",
                         metricLabel = "${filteredSales.size} sold · $currency ${AppViewModel.formatCompactPrice(animTotalRevenue)}",
-                        accentColor = Color(0xFF2563EB),
+                        accentColor = analyticsModuleColor,
                         testTag = AnalyticsSection.SALES.testTag,
                         onClick = { currentSection = AnalyticsSection.SALES }
                     )
@@ -481,7 +483,7 @@ fun AnalyticsScreen(
                         title = "Purchase Analytics",
                         subtitle = "Purchased mobiles, purchase cost trends, brands & average buy price",
                         metricLabel = "${filteredPurchaseReceipts.size} bought · $currency ${AppViewModel.formatCompactPrice(animTotalPurchaseCost)}",
-                        accentColor = Color(0xFF10B981),
+                        accentColor = analyticsModuleColor,
                         testTag = AnalyticsSection.PURCHASES.testTag,
                         onClick = { currentSection = AnalyticsSection.PURCHASES }
                     )
@@ -494,7 +496,7 @@ fun AnalyticsScreen(
                         title = "Profit Analytics",
                         subtitle = "Gross profit vs Net profit, daily/monthly margins & most profitable models",
                         metricLabel = "Gross: $currency ${AppViewModel.formatCompactPrice(animGrossProfit)} · Net: $currency ${AppViewModel.formatCompactPrice(animNetProfit)}",
-                        accentColor = Color(0xFFF59E0B),
+                        accentColor = analyticsModuleColor,
                         testTag = AnalyticsSection.PROFIT.testTag,
                         onClick = { currentSection = AnalyticsSection.PROFIT }
                     )
@@ -507,7 +509,7 @@ fun AnalyticsScreen(
                         title = "Stock Analytics",
                         subtitle = "Available inventory, PTA / Non-PTA / JV distribution, stock value & aging",
                         metricLabel = "$animInStockCount phones · $currency ${AppViewModel.formatCompactPrice(animTotalStockValue)}",
-                        accentColor = Color(0xFF8B5CF6),
+                        accentColor = analyticsModuleColor,
                         testTag = AnalyticsSection.STOCK.testTag,
                         onClick = { currentSection = AnalyticsSection.STOCK }
                     )
@@ -520,7 +522,7 @@ fun AnalyticsScreen(
                         title = "Expenses Analytics",
                         subtitle = "Shop expenses breakdown by category (Rent, Salary, Bills, Food, Other)",
                         metricLabel = "${filteredExpenses.size} entries · $currency ${AppViewModel.formatCompactPrice(animTotalExpenses)}",
-                        accentColor = Color(0xFFEF4444),
+                        accentColor = analyticsModuleColor,
                         testTag = AnalyticsSection.EXPENSES.testTag,
                         onClick = { currentSection = AnalyticsSection.EXPENSES }
                     )
@@ -1225,6 +1227,14 @@ private fun AnalyticsOptionCard(
     onClick: () -> Unit
 ) {
     val colors = LocalAppColors.current
+    val resolvedColor = if (colors.isDark) Color(0xFFFBBF24) else Color(0xFF0F172A)
+    val badgeGradient = if (colors.isDark) {
+        listOf(Color(0xFFFBBF24), Color(0xFFD97706))
+    } else {
+        listOf(Color(0xFF0F172A), Color(0xFF1E293B))
+    }
+    val badgeTextColor = if (colors.isDark) Color(0xFF0F172A) else Color.White
+
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -1243,9 +1253,7 @@ private fun AnalyticsOptionCard(
                     .size(48.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(
-                        Brush.linearGradient(
-                            colors = listOf(accentColor, accentColor.copy(alpha = 0.72f))
-                        )
+                        Brush.linearGradient(colors = badgeGradient)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -1253,7 +1261,7 @@ private fun AnalyticsOptionCard(
                     text = number,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = badgeTextColor,
                     fontFamily = FontFamily.Monospace
                 )
             }
@@ -1279,7 +1287,7 @@ private fun AnalyticsOptionCard(
                     text = metricLabel,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = accentColor,
+                    color = resolvedColor,
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }

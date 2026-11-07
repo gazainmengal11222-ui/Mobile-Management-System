@@ -1290,13 +1290,16 @@ fun GlassTextField(
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        if (value.isEmpty()) {
+        if (value.isEmpty() && placeholder.isNotEmpty()) {
             Text(
                 text = placeholder,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.sub.copy(alpha = 0.7f),
-                fontFamily = FontFamily.SansSerif
+                fontFamily = FontFamily.SansSerif,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
         BasicTextField(
@@ -1308,7 +1311,7 @@ fun GlassTextField(
                 }
             },
             textStyle = TextStyle(
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.txt,
                 fontFamily = FontFamily.SansSerif

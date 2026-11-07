@@ -1172,17 +1172,26 @@ fun BuyScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "Shop / Brand warranty terms",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.2.sp,
-                            color = colors.ac
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            VerificationCheckbox(
+                                checked = f.customTermsEnabled,
+                                onCheckedChange = { viewModel.toggleBuyCustomTermsEnabled() }
+                            )
+                            Text(
+                                text = "Shop / Brand warranty terms",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.2.sp,
+                                color = colors.ac
+                            )
+                        }
                         MiniButton(
-                            text = "+ Custom Term",
+                            text = "+ Custom Terms",
                             onClick = { viewModel.toggleAddingCustomTerm() },
-                            height = 36.dp
+                            height = 34.dp
                         )
                     }
 
@@ -1195,7 +1204,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.newterm,
                                 onValueChange = { viewModel.updateNewTermText(it) },
-                                placeholder = "e.g. 7 days checking warranty",
+                                placeholder = "",
                                 modifier = Modifier.weight(1f)
                             )
                             MiniButton(
@@ -1215,29 +1224,41 @@ fun BuyScreen(
                                 .padding(horizontal = 12.dp, vertical = 11.dp)
                         ) {
                             Text(
-                                text = "No custom warranty terms added yet. Tap + Custom Term to add your own.",
+                                text = "No custom warranty terms added yet. Tap + Custom Terms to add your own.",
                                 fontSize = 11.5.sp,
                                 color = colors.sub
                             )
                         }
                     } else {
                         f.customTerms.forEachIndexed { idx, term ->
+                            val isChecked = f.checkedCustomTerms.contains(term)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(colors.kb)
                                     .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
-                                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                                    .clickable { viewModel.toggleBuyCustomTermChecked(term) }
+                                    .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = term,
-                                    fontSize = 12.5.sp,
-                                    color = colors.txt,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    VerificationCheckbox(
+                                        checked = isChecked,
+                                        onCheckedChange = { viewModel.toggleBuyCustomTermChecked(term) }
+                                    )
+                                    Text(
+                                        text = term,
+                                        fontSize = 12.5.sp,
+                                        color = colors.txt,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                                 MiniButton(
                                     text = "Remove",
                                     onClick = { viewModel.removeCustomTerm(idx) },
@@ -1253,7 +1274,7 @@ fun BuyScreen(
                         GlassTextField(
                             value = f.wnote,
                             onValueChange = { viewModel.updateBuyWnote(it) },
-                            placeholder = "Optional",
+                            placeholder = "",
                             testTag = "input_warranty_notes"
                         )
                     }
@@ -1264,7 +1285,7 @@ fun BuyScreen(
                         GlassTextField(
                             value = f.prem,
                             onValueChange = { viewModel.updateBuyPrem(it) },
-                            placeholder = "Optional",
+                            placeholder = "",
                             testTag = "input_purchase_remarks"
                         )
                     }

@@ -402,21 +402,6 @@ fun SearchScreen(
                             color = colors.sub,
                             textAlign = TextAlign.Center
                         )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MiniButton(
-                                text = "+ Buy Phone",
-                                onClick = { onNavigate(AppScreen.BUY) },
-                                height = 38.dp
-                            )
-                            MiniButton(
-                                text = "+ Sell Phone",
-                                onClick = { onNavigate(AppScreen.SELL) },
-                                height = 38.dp
-                            )
-                        }
                     }
                 }
             }

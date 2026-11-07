@@ -85,6 +85,11 @@ data class AppUiState(
     val sellAmountPaid: String = "",
     val sellDateFormatted: String = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date()),
     val sellNote: String = "",
+    val sellCustomTerms: List<String> = emptyList(),
+    val sellCheckedCustomTerms: Set<String> = emptySet(),
+    val sellCustomTermsEnabled: Boolean = true,
+    val sellNewTerm: String = "",
+    val isAddingSellCustomTerm: Boolean = false,
     val sellToastMessage: String = "",
     val lastCreatedSaleReceipt: ReceiptRecord? = null,
     // Buy payment state
@@ -488,33 +493,56 @@ class AppViewModel : ViewModel() {
         _uiState.update { it.copy(buyForm = it.buyForm.copy(isAddingCustomTerm = !it.buyForm.isAddingCustomTerm)) }
     }
 
+    fun toggleBuyCustomTermsEnabled() {
+        _uiState.update {
+            it.copy(buyForm = it.buyForm.copy(customTermsEnabled = !it.buyForm.customTermsEnabled))
+        }
+        saveCurrentState()
+    }
+
+    fun toggleBuyCustomTermChecked(term: String) {
+        _uiState.update { state ->
+            val current = state.buyForm.checkedCustomTerms
+            val updated = if (current.contains(term)) current - term else current + term
+            state.copy(buyForm = state.buyForm.copy(checkedCustomTerms = updated))
+        }
+        saveCurrentState()
+    }
+
     fun updateNewTermText(v: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(newterm = v)) }
 
     fun addCustomTerm() {
         val term = _uiState.value.buyForm.newterm.trim()
         if (term.isNotEmpty()) {
             _uiState.update {
+                val updatedTerms = (it.buyForm.customTerms + term).distinct()
+                val updatedChecked = it.buyForm.checkedCustomTerms + term
                 it.copy(
                     buyForm = it.buyForm.copy(
-                        customTerms = it.buyForm.customTerms + term,
+                        customTerms = updatedTerms,
+                        checkedCustomTerms = updatedChecked,
                         newterm = "",
                         isAddingCustomTerm = false
                     )
                 )
             }
+            saveCurrentState()
         }
     }
 
     fun removeCustomTerm(index: Int) {
         val current = _uiState.value.buyForm.customTerms
         if (index in current.indices) {
+            val removedTerm = current[index]
             _uiState.update {
                 it.copy(
                     buyForm = it.buyForm.copy(
-                        customTerms = current.filterIndexed { i, _ -> i != index }
+                        customTerms = current.filterIndexed { i, _ -> i != index },
+                        checkedCustomTerms = it.buyForm.checkedCustomTerms - removedTerm
                     )
                 )
             }
+            saveCurrentState()
         }
     }
 
@@ -580,6 +608,12 @@ class AppViewModel : ViewModel() {
             else -> "Partial"
         }
 
+        val activeBuyWarrantyTerms = if (f.customTermsEnabled) {
+            f.customTerms.filter { f.checkedCustomTerms.contains(it) }
+        } else {
+            emptyList()
+        }
+
         val newRecord = StockItem(
             id = now,
             model = fullModelTitle,
@@ -598,7 +632,7 @@ class AppViewModel : ViewModel() {
             screenCondition = f.screen,
             batteryHealth = f.battery,
             accessories = selectedAccessories,
-            warrantyTerms = f.customTerms,
+            warrantyTerms = activeBuyWarrantyTerms,
             warrantyNote = f.wnote,
             purchaseRemarks = f.prem,
             sellerName = f.seller.trim(),
@@ -667,6 +701,9 @@ class AppViewModel : ViewModel() {
         val savedCustomBody = f.customBodyConditions
         val savedCustomScreen = f.customScreenConditions
         val savedCustomBattery = f.customBatteryHealths
+        val savedCustomTerms = f.customTerms
+        val savedCheckedCustomTerms = f.checkedCustomTerms
+        val savedCustomTermsEnabled = f.customTermsEnabled
 
         _uiState.update {
             it.copy(
@@ -686,6 +723,9 @@ class AppViewModel : ViewModel() {
                     customBodyConditions = savedCustomBody,
                     customScreenConditions = savedCustomScreen,
                     customBatteryHealths = savedCustomBattery,
+                    customTerms = savedCustomTerms,
+                    checkedCustomTerms = savedCheckedCustomTerms,
+                    customTermsEnabled = savedCustomTermsEnabled,
                     toastMessage = if (andViewStock) "" else "Purchase saved & receipt generated!"
                 ),
                 currentScreen = if (andViewStock) AppScreen.STOCK else it.currentScreen
@@ -927,6 +967,57 @@ class AppViewModel : ViewModel() {
     fun updateSellPaymentMethod(v: String) = _uiState.update { it.copy(sellPaymentMethod = v) }
     fun updateSellNote(v: String) = _uiState.update { it.copy(sellNote = v) }
 
+    fun toggleAddingSellCustomTerm() {
+        _uiState.update { it.copy(isAddingSellCustomTerm = !it.isAddingSellCustomTerm) }
+    }
+
+    fun toggleSellCustomTermsEnabled() {
+        _uiState.update { it.copy(sellCustomTermsEnabled = !it.sellCustomTermsEnabled) }
+        saveCurrentState()
+    }
+
+    fun toggleSellCustomTermChecked(term: String) {
+        _uiState.update { state ->
+            val current = state.sellCheckedCustomTerms
+            val updated = if (current.contains(term)) current - term else current + term
+            state.copy(sellCheckedCustomTerms = updated)
+        }
+        saveCurrentState()
+    }
+
+    fun updateSellNewTermText(v: String) = _uiState.update { it.copy(sellNewTerm = v) }
+
+    fun addSellCustomTerm() {
+        val term = _uiState.value.sellNewTerm.trim()
+        if (term.isNotEmpty()) {
+            _uiState.update {
+                val updatedTerms = (it.sellCustomTerms + term).distinct()
+                val updatedChecked = it.sellCheckedCustomTerms + term
+                it.copy(
+                    sellCustomTerms = updatedTerms,
+                    sellCheckedCustomTerms = updatedChecked,
+                    sellNewTerm = "",
+                    isAddingSellCustomTerm = false
+                )
+            }
+            saveCurrentState()
+        }
+    }
+
+    fun removeSellCustomTerm(index: Int) {
+        val current = _uiState.value.sellCustomTerms
+        if (index in current.indices) {
+            val removed = current[index]
+            _uiState.update {
+                it.copy(
+                    sellCustomTerms = current.filterIndexed { i, _ -> i != index },
+                    sellCheckedCustomTerms = it.sellCheckedCustomTerms - removed
+                )
+            }
+            saveCurrentState()
+        }
+    }
+
     fun selectStockItemForSale(item: StockItem, navigateToSell: Boolean = false) {
         val inferredBrand = item.brand.ifBlank {
             PhoneCatalog.BRANDS.firstOrNull { item.model.startsWith(it, ignoreCase = true) } ?: "Apple"
@@ -1058,6 +1149,16 @@ class AppViewModel : ViewModel() {
         val custCnic = state.sellCustomerCnic.trim()
         val custAddr = state.sellCustomerAddress.trim()
 
+        val activeSellTerms = if (state.sellCustomTermsEnabled) {
+            state.sellCustomTerms.filter { state.sellCheckedCustomTerms.contains(it) }
+        } else {
+            emptyList()
+        }
+        val combinedSaleNote = listOfNotNull(
+            activeSellTerms.takeIf { it.isNotEmpty() }?.joinToString(", "),
+            state.sellNote.trim().takeIf { it.isNotEmpty() }
+        ).joinToString(" · ")
+
         val soldRecord = SoldMobileItem(
             id = now,
             originalStockId = matchedItem.id,
@@ -1076,7 +1177,7 @@ class AppViewModel : ViewModel() {
             screenCondition = matchedItem.screenCondition,
             batteryHealth = matchedItem.batteryHealth,
             accessories = selectedAcc,
-            saleNote = state.sellNote.trim(),
+            saleNote = combinedSaleNote,
             purchasePrice = cost,
             salePrice = salePriceLong,
             profit = profit,
@@ -1129,7 +1230,7 @@ class AppViewModel : ViewModel() {
             paymentMethod = state.sellPaymentMethod,
             paymentStatus = payStatus,
             accessories = selectedAcc,
-            notes = state.sellNote.trim(),
+            notes = combinedSaleNote,
             sourceRecordId = now
         )
 

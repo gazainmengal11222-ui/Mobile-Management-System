@@ -138,7 +138,8 @@ data class AppSettings(
     val numberFormatStyle: String = "Compact", // "Compact" or "Full"
     val defaultCountryCode: String = "+92",
     val hapticFeedbackEnabled: Boolean = true,
-    val notificationsEnabled: Boolean = true
+    val notificationsEnabled: Boolean = true,
+    val githubRepoUrl: String = ""
 )
 
 data class CustomerRecord(
@@ -319,6 +320,8 @@ data class BuyFormState(
         "Warranty Card" to false
     ),
     val customTerms: List<String> = emptyList(),
+    val checkedCustomTerms: Set<String> = emptySet(),
+    val customTermsEnabled: Boolean = true,
     val isAddingCustomTerm: Boolean = false,
     val hasAttemptedSubmit: Boolean = false,
     val isSubmitting: Boolean = false,

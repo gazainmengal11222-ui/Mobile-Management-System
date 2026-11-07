@@ -100,6 +100,7 @@ object LocalPersistenceManager {
                 put("defaultCountryCode", state.settings.defaultCountryCode)
                 put("hapticFeedbackEnabled", state.settings.hapticFeedbackEnabled)
                 put("notificationsEnabled", state.settings.notificationsEnabled)
+                put("githubRepoUrl", state.settings.githubRepoUrl)
             }
             root.put("settings", st)
 
@@ -114,6 +115,12 @@ object LocalPersistenceManager {
                 put("customBodyConditions", JSONArray(state.buyForm.customBodyConditions))
                 put("customScreenConditions", JSONArray(state.buyForm.customScreenConditions))
                 put("customBatteryHealths", JSONArray(state.buyForm.customBatteryHealths))
+                put("customTerms", JSONArray(state.buyForm.customTerms))
+                put("checkedCustomTerms", JSONArray(state.buyForm.checkedCustomTerms.toList()))
+                put("customTermsEnabled", state.buyForm.customTermsEnabled)
+                put("sellCustomTerms", JSONArray(state.sellCustomTerms))
+                put("sellCheckedCustomTerms", JSONArray(state.sellCheckedCustomTerms.toList()))
+                put("sellCustomTermsEnabled", state.sellCustomTermsEnabled)
                 val modelsObj = JSONObject()
                 state.buyForm.customModels.forEach { (brand, models) ->
                     modelsObj.put(brand, JSONArray(models))
@@ -379,7 +386,8 @@ object LocalPersistenceManager {
                     isAppLocked = pinEnabled,
                     defaultCountryCode = stObj.optString("defaultCountryCode", "+92"),
                     hapticFeedbackEnabled = stObj.optBoolean("hapticFeedbackEnabled", true),
-                    notificationsEnabled = stObj.optBoolean("notificationsEnabled", true)
+                    notificationsEnabled = stObj.optBoolean("notificationsEnabled", true),
+                    githubRepoUrl = stObj.optString("githubRepoUrl", "")
                 )
             } else baseState.settings
 
@@ -405,9 +413,15 @@ object LocalPersistenceManager {
                     customColors = jsonArrayToStringList(cdObj.optJSONArray("customColors")),
                     customBodyConditions = jsonArrayToStringList(cdObj.optJSONArray("customBodyConditions")),
                     customScreenConditions = jsonArrayToStringList(cdObj.optJSONArray("customScreenConditions")),
-                    customBatteryHealths = jsonArrayToStringList(cdObj.optJSONArray("customBatteryHealths"))
+                    customBatteryHealths = jsonArrayToStringList(cdObj.optJSONArray("customBatteryHealths")),
+                    customTerms = jsonArrayToStringList(cdObj.optJSONArray("customTerms")),
+                    checkedCustomTerms = jsonArrayToStringList(cdObj.optJSONArray("checkedCustomTerms")).toSet(),
+                    customTermsEnabled = cdObj.optBoolean("customTermsEnabled", true)
                 )
             } else baseState.buyForm
+            val loadedSellCustomTerms = cdObj?.let { jsonArrayToStringList(it.optJSONArray("sellCustomTerms")) } ?: emptyList()
+            val loadedSellCheckedTerms = cdObj?.let { jsonArrayToStringList(it.optJSONArray("sellCheckedCustomTerms")).toSet() } ?: emptySet()
+            val loadedSellTermsEnabled = cdObj?.optBoolean("sellCustomTermsEnabled", true) ?: true
 
             // Stock Items
             val stockList = mutableListOf<StockItem>()
@@ -668,6 +682,9 @@ object LocalPersistenceManager {
                 shopProfile = shopProfile,
                 settings = settings,
                 buyForm = updatedBuyForm,
+                sellCustomTerms = loadedSellCustomTerms,
+                sellCheckedCustomTerms = loadedSellCheckedTerms,
+                sellCustomTermsEnabled = loadedSellTermsEnabled,
                 stockItems = stockList,
                 soldItems = soldList,
                 receipts = recList,

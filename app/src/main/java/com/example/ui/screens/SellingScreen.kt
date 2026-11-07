@@ -77,6 +77,7 @@ import com.example.ui.components.SectionHeader
 import com.example.ui.components.SelectionChip
 import com.example.ui.components.SmallDeleteButton
 import com.example.ui.components.SwitchCircleButton
+import com.example.ui.components.VerificationCheckbox
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.SohailTheme
 import java.text.SimpleDateFormat
@@ -475,10 +476,11 @@ fun SellingScreen(
                         }
                     }
 
-                    // Row 2: Customer CNIC (optional) & Customer Address (optional)
+                    // Row 2: Customer CNIC & Customer Address
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
@@ -490,6 +492,7 @@ fun SellingScreen(
                                 onValueChange = { viewModel.updateSellCustomerCnic(it) },
                                 placeholder = "35202-0000000-0",
                                 keyboardType = KeyboardType.Number,
+                                modifier = Modifier.fillMaxWidth(),
                                 testTag = "sell_customer_cnic_input"
                             )
                         }
@@ -498,11 +501,12 @@ fun SellingScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            SellFieldLabel("CUSTOMER ADDRESS (OPTIONAL)")
+                            SellFieldLabel("CUSTOMER ADDRESS")
                             GlassTextField(
                                 value = uiState.sellCustomerAddress,
                                 onValueChange = { viewModel.updateSellCustomerAddress(it) },
                                 placeholder = "City / Street address",
+                                modifier = Modifier.fillMaxWidth(),
                                 testTag = "sell_customer_address_input"
                             )
                         }
@@ -604,13 +608,96 @@ fun SellingScreen(
                         }
                     }
 
-                    // Additional Notes (optional)
+                    // Custom Terms (Always visible small button + Checkbox)
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                VerificationCheckbox(
+                                    checked = uiState.sellCustomTermsEnabled,
+                                    onCheckedChange = { viewModel.toggleSellCustomTermsEnabled() }
+                                )
+                                SellFieldLabel("CUSTOM TERMS")
+                            }
+                            MiniButton(
+                                text = "+ Custom Terms",
+                                onClick = { viewModel.toggleAddingSellCustomTerm() },
+                                height = 32.dp,
+                                modifier = Modifier.testTag("sell_add_custom_term_button")
+                            )
+                        }
+
+                        if (uiState.isAddingSellCustomTerm) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                GlassTextField(
+                                    value = uiState.sellNewTerm,
+                                    onValueChange = { viewModel.updateSellNewTermText(it) },
+                                    placeholder = "",
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "sell_new_custom_term_input"
+                                )
+                                MiniButton(
+                                    text = "Add",
+                                    onClick = { viewModel.addSellCustomTerm() },
+                                    height = 44.dp
+                                )
+                            }
+                        }
+
+                        uiState.sellCustomTerms.forEachIndexed { idx, term ->
+                            val isChecked = uiState.sellCheckedCustomTerms.contains(term)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.kb)
+                                    .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
+                                    .clickable { viewModel.toggleSellCustomTermChecked(term) }
+                                    .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    VerificationCheckbox(
+                                        checked = isChecked,
+                                        onCheckedChange = { viewModel.toggleSellCustomTermChecked(term) }
+                                    )
+                                    Text(
+                                        text = term,
+                                        fontSize = 12.5.sp,
+                                        color = colors.txt,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                SmallDeleteButton(
+                                    onClick = { viewModel.removeSellCustomTerm(idx) },
+                                    testTag = "sell_remove_custom_term_$idx"
+                                )
+                            }
+                        }
+                    }
+
+                    // Additional Notes (no placeholder writing)
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        SellFieldLabel("ADDITIONAL NOTES (OPTIONAL)")
+                        SellFieldLabel("ADDITIONAL NOTES")
                         GlassTextField(
                             value = uiState.sellNote,
                             onValueChange = { viewModel.updateSellNote(it) },
-                            placeholder = "e.g. 3 days checking warranty, accessories included",
+                            placeholder = "",
                             testTag = "sell_note_input"
                         )
                     }
@@ -1307,6 +1394,8 @@ private fun SellFieldLabel(text: String) {
         fontSize = 9.5.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.14.sp,
-        color = colors.sub
+        color = colors.sub,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
 }

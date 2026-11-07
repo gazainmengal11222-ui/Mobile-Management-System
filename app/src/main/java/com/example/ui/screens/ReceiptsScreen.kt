@@ -305,40 +305,6 @@ fun ReceiptsScreen(
                     )
                 }
             }
-
-            // Quick Actions to create a Purchase or Sale
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.ac.copy(alpha = 0.14f))
-                        .clickable { viewModel.navigate(AppScreen.SELL) }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                        .testTag("receipts_quick_sell_btn")
-                ) {
-                    Text(
-                        text = "+ Sale",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.ac
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF10B981).copy(alpha = 0.14f))
-                        .clickable { viewModel.navigate(AppScreen.BUY) }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                        .testTag("receipts_quick_buy_btn")
-                ) {
-                    Text(
-                        text = "+ Buy",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF10B981)
-                    )
-                }
-            }
         }
 
         // A. Receipts Dashboard KPI Cards (4 metrics: Total, Sales, Purchase, Today's) with Rolling Counters
