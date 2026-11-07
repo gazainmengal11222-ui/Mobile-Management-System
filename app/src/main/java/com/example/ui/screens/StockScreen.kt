@@ -146,14 +146,14 @@ fun StockScreen(
                 val animatedStockCount = rememberAnimatedInt(stockItems.size)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Inventory / Stock",
+                        text = "Stock",
                         fontSize = 18.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.txt,
                         lineHeight = 21.sp
                     )
                     Text(
-                        text = "$animatedStockCount phones in stock · Tap any phone to expand or sell",
+                        text = "$animatedStockCount phones in stock · Tap any phone to view details",
                         fontSize = 10.5.sp,
                         color = colors.sub,
                         modifier = Modifier.padding(top = 2.dp)
@@ -274,261 +274,53 @@ fun StockItemRow(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
-    var isExpanded by remember { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium),
-        label = "stockExpandChevron"
-    )
 
     GlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("stock_item_${item.id}"),
-        cornerRadius = 22.dp,
-        onClick = { isExpanded = !isExpanded },
-        contentPadding = PaddingValues(14.dp)
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Thumbnail photo if available, otherwise Phone vector icon box
-                if (item.phonePhotoUris.isNotEmpty()) {
-                    AsyncImage(
-                        model = item.phonePhotoUris.first(),
-                        contentDescription = item.model,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, colors.ibd, RoundedCornerShape(12.dp))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(colors.iA, colors.iB),
-                                    start = Offset(0f, 0f),
-                                    end = Offset(84f, 84f)
-                                )
-                            )
-                            .border(1.dp, colors.ibd, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.size(19.dp)) {
-                            val w = size.width
-                            val h = size.height
-                            val rectLeft = w * (7f / 24f)
-                            val rectTop = h * (2.5f / 24f)
-                            val rectWidth = w * (10f / 24f)
-                            val rectHeight = h * (19f / 24f)
-                            val strokeW = 1.8.dp.toPx()
-
-                            drawRoundRect(
-                                color = colors.ac,
-                                topLeft = Offset(rectLeft, rectTop),
-                                size = Size(rectWidth, rectHeight),
-                                cornerRadius = CornerRadius(rectWidth * 0.25f),
-                                style = Stroke(width = strokeW)
-                            )
-                            drawLine(
-                                color = colors.ac,
-                                start = Offset(w * (11f / 24f), h * (18.5f / 24f)),
-                                end = Offset(w * (13f / 24f), h * (18.5f / 24f)),
-                                strokeWidth = strokeW,
-                                cap = StrokeCap.Round
-                            )
-                        }
-                    }
-                }
-
-                // Specs & details
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.model,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.txt
-                    )
-                    Text(
-                        text = item.specsSummary,
-                        fontSize = 10.5.sp,
-                        color = colors.sub,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                    Text(
-                        text = "IMEI: ${item.imei}" + if (item.imei2.isNotEmpty()) " · ${item.imei2}" else "",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.ac,
-                        modifier = Modifier.padding(top = 1.dp)
-                    )
-                    Text(
-                        text = "Body: ${item.bodyCondition} · Battery: ${item.batteryHealth}",
-                        fontSize = 9.5.sp,
-                        color = colors.sub,
-                        modifier = Modifier.padding(top = 1.dp)
-                    )
-                }
-
-                // SIM status dot + Expand chevron (Purchase price hidden so buyer doesn't see cost)
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(Color(item.statusColorHex))
-                        )
-                        Text(
-                            text = item.simStatus,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.txt
-                        )
-                        Canvas(
-                            modifier = Modifier
-                                .size(11.dp)
-                                .rotate(chevronRotation)
-                        ) {
-                            val path = Path().apply {
-                                moveTo(size.width * 0.2f, size.height * 0.35f)
-                                lineTo(size.width * 0.5f, size.height * 0.68f)
-                                lineTo(size.width * 0.8f, size.height * 0.35f)
-                            }
-                            drawPath(
-                                path = path,
-                                color = colors.sub,
-                                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-                    if (item.phonePhotoUris.isNotEmpty()) {
-                        Text(
-                            text = "${item.phonePhotoUris.size} photo(s)",
-                            fontSize = 9.sp,
-                            color = colors.ac,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            // Smooth Spring Expandable Inline Details (IMEI, Battery Health, Screen, Seller)
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = expandVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.78f,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                ) + fadeIn(tween(200)),
-                exit = shrinkVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.82f,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                ) + fadeOut(tween(150))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.kb)
-                        .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
-                        .padding(11.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    SectionHeader(text = "QUICK HARDWARE & SELLER SNAPSHOT")
-                    DetailRowItem("IMEI 1", item.imei)
-                    if (item.imei2.isNotEmpty()) {
-                        DetailRowItem("IMEI 2", item.imei2)
-                    }
-                    DetailRowItem("Storage & RAM", "${item.storage} / ${item.ram} · ${item.color}")
-                    DetailRowItem("Battery & Screen", "${item.batteryHealth} · ${item.screenCondition}")
-                    DetailRowItem("Box Status", item.box)
-                    if (item.accessories.isNotEmpty()) {
-                        DetailRowItem("Accessories", item.accessories.joinToString(", "))
-                    }
-                    if (item.sellerName.isNotEmpty() || item.sellerPhone.isNotEmpty()) {
-                        DetailRowItem(
-                            "Bought From",
-                            listOf(item.sellerName, item.sellerPhone).filter { it.isNotEmpty() }.joinToString(" · ")
-                        )
-                    }
-                }
-            }
-
-            // Divider
-            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.bd.copy(alpha = 0.5f))
-            )
-
-            // Action Row: View Full Details, Small Delete Button & Sell Now
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onViewClick)
+                    .padding(vertical = 3.dp)
+                    .testTag("stock_item_${item.id}"),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.kb)
-                            .border(1.dp, colors.kbd, RoundedCornerShape(10.dp))
-                            .clickable { onViewClick() }
-                            .padding(horizontal = 11.dp, vertical = 6.dp)
-                            .testTag("view_stock_item_${item.id}")
-                    ) {
-                        Text(
-                            text = "View Details",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.txt
-                        )
-                    }
-
-                    SmallDeleteButton(
-                        onClick = onDeleteClick,
-                        testTag = "delete_stock_item_${item.id}"
-                    )
-                }
-
-                Box(
+                Text(
+                    text = item.model,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.txt,
+                    maxLines = 1,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFFFB5F7E), Color(0xFFD92D52))))
-                        .clickable { onSellClick() }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .testTag("sell_stock_item_${item.id}")
-                ) {
-                    Text(
-                        text = "Sell This Mobile →",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+
+                Text(
+                    text = "PKR ${AppViewModel.formatPrice(item.price)}",
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.ac,
+                    fontFamily = InterFontFamily,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
+
+            SmallDeleteButton(
+                onClick = onDeleteClick,
+                testTag = "delete_stock_item_${item.id}"
+            )
         }
     }
 }
@@ -606,7 +398,7 @@ fun BoughtMobileDetailDialog(
                         }
                     }
 
-                    // Condition & SIM Banner (Purchase price hidden so buyer doesn't see cost)
+                    // Actual Purchase Price & Network / SIM Status Banner
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -619,16 +411,16 @@ fun BoughtMobileDetailDialog(
                     ) {
                         Column {
                             Text(
-                                text = "CONDITION & PACKAGING",
+                                text = "ACTUAL PURCHASE PRICE",
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.sub
                             )
                             Text(
-                                text = "${item.bodyCondition} · ${item.box}",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.txt,
+                                text = "PKR ${AppViewModel.formatPrice(item.price)}",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = colors.ac,
                                 fontFamily = InterFontFamily
                             )
                         }
@@ -674,7 +466,7 @@ fun BoughtMobileDetailDialog(
                         }
                     }
 
-                    // Mobile Specifications Grid
+                    // Mobile Specifications & Purchase Details Grid
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -684,11 +476,15 @@ fun BoughtMobileDetailDialog(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        SectionHeader(text = "MOBILE SPECIFICATIONS")
+                        SectionHeader(text = "MOBILE SPECIFICATIONS & PURCHASE DETAILS")
+                        DetailRowItem("Purchase Price", "PKR ${AppViewModel.formatPrice(item.price)}")
+                        DetailRowItem("Payment Method", item.paymentMethod)
+                        DetailRowItem("Brand", item.brand)
                         DetailRowItem("IMEI 1", item.imei)
                         if (item.imei2.isNotEmpty()) {
                             DetailRowItem("IMEI 2", item.imei2)
                         }
+                        DetailRowItem("Network / SIM Status", item.simStatus)
                         DetailRowItem("Packaging / Box", item.box + if (item.boxVerified) " (Verified ✓)" else "")
                         DetailRowItem("Storage & RAM", "${item.storage} / ${item.ram}" + if (item.ramVerified) " (Verified ✓)" else "")
                         DetailRowItem("Color", item.color)
@@ -698,11 +494,14 @@ fun BoughtMobileDetailDialog(
                         if (item.accessories.isNotEmpty()) {
                             DetailRowItem("Accessories", item.accessories.joinToString(", "))
                         }
+                        if (item.warrantyTerms.isNotEmpty()) {
+                            DetailRowItem("Warranty Terms", item.warrantyTerms.joinToString(", "))
+                        }
                         if (item.warrantyNote.isNotEmpty()) {
                             DetailRowItem("Warranty Note", item.warrantyNote)
                         }
                         if (item.purchaseRemarks.isNotEmpty()) {
-                            DetailRowItem("Remarks", item.purchaseRemarks)
+                            DetailRowItem("Purchase Remarks", item.purchaseRemarks)
                         }
                     }
 
@@ -791,7 +590,7 @@ fun BoughtMobileDetailDialog(
                         }
                     }
 
-                    // Primary Sell CTA + Close (Delete removed from Stock; available in Receipts)
+                    // Primary Sell CTA + Close
                     PrimaryButton(
                         text = "Sell This Mobile",
                         onClick = onSellClick,

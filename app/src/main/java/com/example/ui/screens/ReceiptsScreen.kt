@@ -587,226 +587,51 @@ private fun ReceiptListItemCard(
     onDeleteClick: () -> Unit = {}
 ) {
     val colors = LocalAppColors.current
-    val isSale = receipt.type == ReceiptType.SALE
-    val badgeColor = if (isSale) Color(0xFF10B981) else Color(0xFF3B82F6)
-    val statusColor = when (receipt.paymentStatus) {
-        "Paid" -> Color(0xFF10B981)
-        "Partial" -> Color(0xFFF59E0B)
-        else -> Color(0xFFEF4444)
-    }
-    var isExpanded by remember { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium),
-        label = "receiptExpandChevron"
-    )
 
     GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .testTag("receipt_card_${receipt.receiptNumber}"),
-        cornerRadius = 22.dp,
-        contentPadding = PaddingValues(14.dp)
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        enableTapAnimation = false,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Row: Receipt Number + Type & Status Badges
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = receipt.receiptNumber,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.ac,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(badgeColor.copy(alpha = 0.14f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (isSale) "SALE" else "PURCHASE",
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = badgeColor
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(statusColor.copy(alpha = 0.14f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = receipt.paymentStatus.uppercase(),
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = statusColor
-                        )
-                    }
-
-                    // Expandable inline preview toggle button
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.kb)
-                            .border(1.dp, colors.kbd, RoundedCornerShape(8.dp))
-                            .clickable { isExpanded = !isExpanded }
-                            .padding(horizontal = 7.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(
-                            modifier = Modifier
-                                .size(11.dp)
-                                .rotate(chevronRotation)
-                        ) {
-                            val path = Path().apply {
-                                moveTo(size.width * 0.2f, size.height * 0.35f)
-                                lineTo(size.width * 0.5f, size.height * 0.68f)
-                                lineTo(size.width * 0.8f, size.height * 0.35f)
-                            }
-                            drawPath(
-                                path = path,
-                                color = colors.sub,
-                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Middle Row: Phone Model & Total Amount
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = receipt.fullModel,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.txt,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${if (isSale) "Customer" else "Supplier"}: ${receipt.partyName}",
-                        fontSize = 11.5.sp,
-                        color = colors.sub,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "PKR ${receipt.totalAmountFormatted}",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = colors.txt,
-                        fontFamily = InterFontFamily
-                    )
-                    Text(
-                        text = receipt.paymentMethod,
-                        fontSize = 10.sp,
-                        color = colors.sub
-                    )
-                }
-            }
-
-            // Smooth Spring Expandable Receipt Details (IMEI, Battery Health, Payment History)
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = expandVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.78f,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                ) + fadeIn(tween(180)),
-                exit = shrinkVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.82f,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                ) + fadeOut(tween(140))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.kb)
-                        .border(1.dp, colors.kbd, RoundedCornerShape(12.dp))
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    SectionHeader(text = "QUICK INVOICE & DEVICE SNAPSHOT")
-                    Text(
-                        text = "Specs: ${receipt.storage} / ${receipt.ram} · ${receipt.color} · ${receipt.ptaStatus}",
-                        fontSize = 10.5.sp,
-                        color = colors.txt,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Battery: ${receipt.batteryHealth} · Body: ${receipt.bodyCondition} · Box: ${receipt.boxStatus}",
-                        fontSize = 10.5.sp,
-                        color = colors.sub
-                    )
-                    Text(
-                        text = "Paid: PKR ${receipt.amountPaidFormatted} · Balance: PKR ${receipt.remainingBalanceFormatted}",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (receipt.remainingBalance <= 0L) Color(0xFF10B981) else Color(0xFFF59E0B)
-                    )
-                }
-            }
-
-            // Bottom Row: IMEI & Transaction Date + Small Delete Button + View
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(vertical = 2.dp)
+                    .testTag("receipt_card_${receipt.receiptNumber}"),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "IMEI: ${receipt.imei}",
-                    fontSize = 10.5.sp,
-                    color = colors.sub,
-                    fontFamily = FontFamily.Monospace
+                    text = receipt.fullModel,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.txt,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "${receipt.formattedDateTime} · View →",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.ac
-                    )
-                    SmallDeleteButton(
-                        onClick = onDeleteClick,
-                        testTag = "delete_receipt_card_${receipt.id}"
-                    )
-                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "PKR ${receipt.totalAmountFormatted}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.txt,
+                    fontFamily = InterFontFamily,
+                    maxLines = 1
+                )
             }
+
+            SmallDeleteButton(
+                onClick = onDeleteClick,
+                testTag = "delete_receipt_card_${receipt.id}"
+            )
         }
     }
 }

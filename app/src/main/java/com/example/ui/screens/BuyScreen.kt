@@ -1191,7 +1191,10 @@ fun BuyScreen(
                         MiniButton(
                             text = "+ Custom Terms",
                             onClick = { viewModel.toggleAddingCustomTerm() },
-                            height = 34.dp
+                            height = 28.dp,
+                            horizontalPadding = 9.dp,
+                            fontSize = 10.5.sp,
+                            cornerRadius = 10.dp
                         )
                     }
 

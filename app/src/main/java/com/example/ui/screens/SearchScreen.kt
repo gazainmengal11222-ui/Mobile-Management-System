@@ -1,10 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,66 +16,56 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.example.model.AppScreen
 import com.example.model.SoldMobileItem
 import com.example.model.StockItem
 import com.example.ui.AppUiState
 import com.example.ui.AppViewModel
+import com.example.ui.components.FullScreenPhotoDialog
+import com.example.ui.components.GlassActionButton
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassTextField
 import com.example.ui.components.MiniButton
+import com.example.ui.components.PrimaryButton
 import com.example.ui.components.SectionHeader
-import com.example.ui.components.SelectionChip
+import com.example.ui.components.SlidingFilterChipRow
+import com.example.ui.components.SmallDeleteButton
 import com.example.ui.components.SwitchCircleButton
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.LocalAppColors
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
-import com.example.ui.components.FullScreenPhotoDialog
-import com.example.ui.components.SlidingFilterChipRow
-import com.example.ui.components.SmallDeleteButton
 
 private data class UnifiedMobileSearchEntry(
     val uniqueKey: String,
@@ -98,6 +90,7 @@ private data class UnifiedMobileSearchEntry(
     val isExactMatch: Boolean,
     val matchedByLabel: String,
     val originalStockItem: StockItem? = null,
+    val originalSoldItem: SoldMobileItem? = null,
     val originalSoldId: Long? = null
 )
 
@@ -155,7 +148,7 @@ fun SearchScreen(
                             purchasePrice = item.price,
                             salePrice = 0L,
                             profit = 0L,
-                            paymentMethod = "",
+                            paymentMethod = item.paymentMethod,
                             sellerName = item.sellerName,
                             sellerPhone = item.sellerPhone,
                             sellerWa = item.sellerWa,
@@ -214,6 +207,7 @@ fun SearchScreen(
                             isExactMatch = matchResult.isExact,
                             matchedByLabel = matchResult.matchedBy,
                             originalStockItem = null,
+                            originalSoldItem = sold,
                             originalSoldId = sold.id
                         )
                     )
@@ -222,6 +216,7 @@ fun SearchScreen(
         }
     }.sortedByDescending { it.isExactMatch }
 
+    var selectedEntry by remember { mutableStateOf<UnifiedMobileSearchEntry?>(null) }
     var previewPhotoUri by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
@@ -229,128 +224,126 @@ fun SearchScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 28.dp, bottom = 114.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(key = "search_header_controls") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Top Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SwitchCircleButton(
-                icon = {
-                    Canvas(modifier = Modifier.size(16.dp)) {
-                        drawLine(
+                // Top Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SwitchCircleButton(
+                        icon = {
+                            Canvas(modifier = Modifier.size(16.dp)) {
+                                drawLine(
+                                    color = colors.txt,
+                                    start = Offset(size.width * 0.65f, size.height * 0.2f),
+                                    end = Offset(size.width * 0.35f, size.height * 0.5f),
+                                    strokeWidth = 2.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                                drawLine(
+                                    color = colors.txt,
+                                    start = Offset(size.width * 0.35f, size.height * 0.5f),
+                                    end = Offset(size.width * 0.65f, size.height * 0.8f),
+                                    strokeWidth = 2.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        },
+                        onClick = onBackClick,
+                        testTag = "search_back_button"
+                    )
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Search Mobile",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
                             color = colors.txt,
-                            start = Offset(size.width * 0.65f, size.height * 0.2f),
-                            end = Offset(size.width * 0.35f, size.height * 0.5f),
-                            strokeWidth = 2.dp.toPx(),
-                            cap = StrokeCap.Round
+                            lineHeight = 24.sp
                         )
-                        drawLine(
-                            color = colors.txt,
-                            start = Offset(size.width * 0.35f, size.height * 0.5f),
-                            end = Offset(size.width * 0.65f, size.height * 0.8f),
-                            strokeWidth = 2.dp.toPx(),
-                            cap = StrokeCap.Round
+                        Text(
+                            text = "Find sold or purchased mobile by IMEI, name, or number",
+                            fontSize = 11.sp,
+                            color = colors.sub,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                },
-                onClick = onBackClick,
-                testTag = "search_back_button"
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Search Mobile",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.txt,
-                    lineHeight = 24.sp
-                )
-                Text(
-                    text = "Find sold or purchased mobile by IMEI, name, or number",
-                    fontSize = 11.sp,
-                    color = colors.sub,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-        }
-
-        // Search Box with Clear Affordance
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            GlassTextField(
-                value = rawQuery,
-                onValueChange = onQueryChange,
-                placeholder = "Search by IMEI, seller/buyer name, or phone number",
-                modifier = Modifier.weight(1f),
-                testTag = "global_search_input"
-            )
-            if (rawQuery.isNotEmpty()) {
-                MiniButton(
-                    text = "Clear",
-                    onClick = { onQueryChange("") },
-                    height = 44.dp
-                )
-            }
-        }
-
-        // Filter Chips Row 1: Search By Field (All / IMEI / Name / Number) with Sliding Pill Indicator
-        SlidingFilterChipRow(
-            options = fieldFilters,
-            selectedOption = uiState.globalSearchFieldFilter,
-            onOptionSelected = onFieldFilterSelect,
-            testTagProvider = { field -> "search_field_chip_${field.lowercase()}" },
-            showCheckmark = false,
-            enableAnimation = uiState.animationsEnabled,
-            leadingContent = {
-                SectionHeader(
-                    text = "BY:",
-                    modifier = Modifier.padding(end = 2.dp)
-                )
-            }
-        )
-
-        // Filter Chips Row 2: Mobile Status (All / Purchased / Sold) with Sliding Pill Indicator
-        SlidingFilterChipRow(
-            options = statusFilters,
-            selectedOption = uiState.globalSearchStatusFilter,
-            onOptionSelected = onStatusFilterSelect,
-            labelProvider = { status ->
-                val count = when (status) {
-                    "Purchased" -> uiState.stockItems.size
-                    "Sold" -> uiState.soldItems.size
-                    else -> uiState.stockItems.size + uiState.soldItems.size
                 }
-                "$status ($count)"
-            },
-            testTagProvider = { status -> "search_status_chip_${status.lowercase()}" },
-            showCheckmark = false,
-            enableAnimation = uiState.animationsEnabled,
-            leadingContent = {
-                SectionHeader(
-                    text = "STATUS:",
-                    modifier = Modifier.padding(end = 2.dp)
+
+                // Search Box with Clear Affordance
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassTextField(
+                        value = rawQuery,
+                        onValueChange = onQueryChange,
+                        placeholder = "Search by IMEI, seller/buyer name, or phone number",
+                        modifier = Modifier.weight(1f),
+                        testTag = "global_search_input"
+                    )
+                    if (rawQuery.isNotEmpty()) {
+                        MiniButton(
+                            text = "Clear",
+                            onClick = { onQueryChange("") },
+                            height = 44.dp
+                        )
+                    }
+                }
+
+                // Filter Chips Row 1: Search By Field (All / IMEI / Name / Number)
+                SlidingFilterChipRow(
+                    options = fieldFilters,
+                    selectedOption = uiState.globalSearchFieldFilter,
+                    onOptionSelected = onFieldFilterSelect,
+                    testTagProvider = { field -> "search_field_chip_${field.lowercase()}" },
+                    showCheckmark = false,
+                    enableAnimation = uiState.animationsEnabled,
+                    leadingContent = {
+                        SectionHeader(
+                            text = "BY:",
+                            modifier = Modifier.padding(end = 2.dp)
+                        )
+                    }
                 )
-            }
-        )
+
+                // Filter Chips Row 2: Mobile Status (All / Purchased / Sold)
+                SlidingFilterChipRow(
+                    options = statusFilters,
+                    selectedOption = uiState.globalSearchStatusFilter,
+                    onOptionSelected = onStatusFilterSelect,
+                    labelProvider = { status ->
+                        val count = when (status) {
+                            "Purchased" -> uiState.stockItems.size
+                            "Sold" -> uiState.soldItems.size
+                            else -> uiState.stockItems.size + uiState.soldItems.size
+                        }
+                        "$status ($count)"
+                    },
+                    testTagProvider = { status -> "search_status_chip_${status.lowercase()}" },
+                    showCheckmark = false,
+                    enableAnimation = uiState.animationsEnabled,
+                    leadingContent = {
+                        SectionHeader(
+                            text = "STATUS:",
+                            modifier = Modifier.padding(end = 2.dp)
+                        )
+                    }
+                )
             }
         }
 
-        // Results List or Empty State with Animated List Item Placement
+        // Results List or Empty State
         if (allEntries.isNotEmpty()) {
             items(allEntries, key = { it.uniqueKey }) { entry ->
                 SearchMobileResultCard(
                     entry = entry,
-                    onSellClick = {
-                        entry.originalStockItem?.let(onSellStockItem)
-                    },
+                    onClick = { selectedEntry = entry },
                     onDeleteClick = {
                         if (entry.isSold) {
                             entry.originalSoldId?.let(onDeleteSoldItem)
@@ -358,7 +351,6 @@ fun SearchScreen(
                             entry.originalStockItem?.let { onDeleteStockItem(it.id) }
                         }
                     },
-                    onPhotoClick = { uri -> previewPhotoUri = uri },
                     modifier = Modifier.animateItem(
                         fadeInSpec = tween(durationMillis = 250),
                         placementSpec = spring(
@@ -406,6 +398,27 @@ fun SearchScreen(
                 }
             }
         }
+    }
+
+    if (selectedEntry != null) {
+        val target = selectedEntry!!
+        SearchMobileDetailDialog(
+            entry = target,
+            onDismiss = { selectedEntry = null },
+            onSellClick = {
+                selectedEntry = null
+                target.originalStockItem?.let(onSellStockItem)
+            },
+            onDeleteClick = {
+                selectedEntry = null
+                if (target.isSold) {
+                    target.originalSoldId?.let(onDeleteSoldItem)
+                } else {
+                    target.originalStockItem?.let { onDeleteStockItem(it.id) }
+                }
+            },
+            onPhotoClick = { uri -> previewPhotoUri = uri }
+        )
     }
 
     if (previewPhotoUri != null) {
@@ -523,387 +536,439 @@ private fun evaluateMobileMatch(
 @Composable
 private fun SearchMobileResultCard(
     entry: UnifiedMobileSearchEntry,
-    onSellClick: () -> Unit,
+    onClick: () -> Unit,
     onDeleteClick: () -> Unit = {},
-    onPhotoClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
-    val badgeBg = if (entry.isSold) Color(0xFFFB5F7E) else Color(0xFF10B981)
-    val statusText = if (entry.isSold) "SOLD" else "PURCHASED · IN STOCK"
-    var isExpanded by remember { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium),
-        label = "searchResultChevron"
-    )
+    val recordedPrice = if (entry.isSold) entry.salePrice else entry.purchasePrice
 
     GlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("search_result_${entry.uniqueKey}"),
-        cornerRadius = 22.dp,
-        onClick = { isExpanded = !isExpanded },
-        contentPadding = PaddingValues(14.dp)
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        enableTapAnimation = false,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Status & Match Badges Row
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(vertical = 2.dp)
+                    .testTag("search_result_${entry.uniqueKey}"),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(badgeBg.copy(alpha = 0.2f))
-                            .border(1.dp, badgeBg, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = statusText,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeBg
-                        )
-                    }
-
-                    if (entry.matchedByLabel.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.ac.copy(alpha = 0.16f))
-                                .border(1.dp, colors.ac.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = entry.matchedByLabel.uppercase(),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.ac
-                            )
-                        }
-                    }
-                }
-
-                // SIM Status Dot + Text
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Color(entry.statusColorHex))
-                    )
-                    Text(
-                        text = entry.sim,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.txt
-                    )
-                }
+                Text(
+                    text = entry.model,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.txt,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "PKR ${AppViewModel.formatPrice(recordedPrice)}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.txt,
+                    fontFamily = InterFontFamily,
+                    maxLines = 1
+                )
             }
 
-            // Phone Model, Icon & Price Summary
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.linearGradient(listOf(colors.iA, colors.iB)))
-                        .border(1.dp, colors.ibd, RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.size(22.dp)) {
-                        val w = size.width
-                        val h = size.height
-                        val strokeW = 2.dp.toPx()
-                        drawRoundRect(
-                            color = colors.ac,
-                            topLeft = Offset(w * (7f / 24f), h * (2.5f / 24f)),
-                            size = Size(w * (10f / 24f), h * (19f / 24f)),
-                            cornerRadius = CornerRadius(w * 0.1f),
-                            style = Stroke(width = strokeW)
-                        )
-                        drawLine(
-                            color = colors.ac,
-                            start = Offset(w * (11f / 24f), h * (18.5f / 24f)),
-                            end = Offset(w * (13f / 24f), h * (18.5f / 24f)),
-                            strokeWidth = strokeW,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                }
+            SmallDeleteButton(
+                onClick = onDeleteClick,
+                testTag = "delete_from_search_${entry.uniqueKey}"
+            )
+        }
+    }
+}
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = entry.model,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.txt
-                    )
-                    if (entry.specs.isNotEmpty()) {
-                        Text(
-                            text = entry.specs,
-                            fontSize = 11.sp,
-                            color = colors.sub
-                        )
-                    }
-                    Text(
-                        text = if (entry.imei2.isNotEmpty()) {
-                            "IMEI 1: ${entry.imei} · IMEI 2: ${entry.imei2}"
-                        } else {
-                            "IMEI: ${entry.imei.ifEmpty { "N/A" }}"
-                        },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.ac
-                    )
-                }
+@Composable
+private fun SearchMobileDetailDialog(
+    entry: UnifiedMobileSearchEntry,
+    onDismiss: () -> Unit,
+    onSellClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onPhotoClick: (String) -> Unit
+) {
+    val colors = LocalAppColors.current
+    val stock = entry.originalStockItem
+    val sold = entry.originalSoldItem
+    val badgeBg = if (entry.isSold) Color(0xFFFB5F7E) else Color(0xFF10B981)
+    val statusText = if (entry.isSold) "SOLD" else "PURCHASED · IN STOCK"
 
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = if (entry.isSold) {
-                            "PKR ${AppViewModel.formatCompactPrice(entry.salePrice)}"
-                        } else {
-                            "PKR ${AppViewModel.formatCompactPrice(entry.purchasePrice)}"
-                        },
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.txt,
-                        fontFamily = InterFontFamily
-                    )
-                    Text(
-                        text = if (entry.isSold) "Sale Price" else "Bought For",
-                        fontSize = 10.sp,
-                        color = colors.sub
-                    )
-                    Canvas(
-                        modifier = Modifier
-                            .padding(top = 3.dp)
-                            .size(12.dp)
-                            .rotate(chevronRotation)
-                    ) {
-                        val path = Path().apply {
-                            moveTo(size.width * 0.2f, size.height * 0.35f)
-                            lineTo(size.width * 0.5f, size.height * 0.68f)
-                            lineTo(size.width * 0.8f, size.height * 0.35f)
-                        }
-                        drawPath(
-                            path = path,
-                            color = colors.sub,
-                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
-                }
-            }
-
-            // Expandable Hardware & Ledger Breakdown
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = expandVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.78f,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                ) + fadeIn(tween(180)),
-                exit = shrinkVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.82f,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                ) + fadeOut(tween(140))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.kb)
-                        .border(1.dp, colors.kbd, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    SectionHeader(text = "EXPANDED IMEI & FINANCIAL DETAILS")
-                    Text(
-                        text = "IMEI 1: ${entry.imei.ifEmpty { "N/A" }}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.txt
-                    )
-                    if (entry.imei2.isNotEmpty()) {
-                        Text(
-                            text = "IMEI 2: ${entry.imei2}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.txt
-                        )
-                    }
-                    entry.originalStockItem?.let { stock ->
-                        Text(
-                            text = "Battery: ${stock.batteryHealth} · Body: ${stock.bodyCondition} · Screen: ${stock.screenCondition}",
-                            fontSize = 10.5.sp,
-                            color = colors.sub
-                        )
-                        if (stock.accessories.isNotEmpty()) {
-                            Text(
-                                text = "Accessories: ${stock.accessories.joinToString(", ")}",
-                                fontSize = 10.5.sp,
-                                color = colors.sub
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Divider
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.68f))
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.bd.copy(alpha = 0.5f))
-            )
-
-            // Seller & Buyer Details Box
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.kb)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(if (colors.isDark) Color(0xFF18120E) else Color(0xFFEEF2FF))
             ) {
-                if (entry.sellerName.isNotEmpty() || entry.sellerPhone.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Purchased From: ${entry.sellerName.ifEmpty { "N/A" }}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.txt
-                        )
-                        if (entry.sellerPhone.isNotEmpty()) {
-                            Text(
-                                text = entry.sellerPhone,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.ac
-                            )
-                        }
-                    }
-                }
-
-                if (entry.sellerCnic.isNotEmpty()) {
-                    Text(
-                        text = "Seller CNIC: ${entry.sellerCnic}",
-                        fontSize = 10.5.sp,
-                        color = colors.sub
-                    )
-                }
-
-                if (entry.isSold) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Sold To: ${entry.customerName}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.txt
-                        )
-                        if (entry.customerPhone.isNotEmpty()) {
-                            Text(
-                                text = entry.customerPhone,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.ac
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Cost: PKR ${AppViewModel.formatCompactPrice(entry.purchasePrice)} · ${entry.paymentMethod}",
-                            fontSize = 10.5.sp,
-                            color = colors.sub
-                        )
-                        Text(
-                            text = "Profit: PKR ${AppViewModel.formatCompactPrice(entry.profit)}",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (entry.profit >= 0) Color(0xFF10B981) else Color(0xFFFB5F7E)
-                        )
-                    }
-                }
-            }
-
-            // Mobile Photos Strip (if photos were saved when buying or selling)
-            if (entry.phonePhotoUris.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    SectionHeader(text = "MOBILE PHOTOS (${entry.phonePhotoUris.size})")
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(entry.phonePhotoUris) { uri ->
-                            AsyncImage(
-                                model = uri,
-                                contentDescription = entry.model,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .border(1.dp, colors.kbd, RoundedCornerShape(12.dp))
-                                    .clickable { onPhotoClick(uri) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Quick Action Row: Small Delete Button + Sell Action if Purchased / In Stock
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SmallDeleteButton(
-                    onClick = onDeleteClick,
-                    testTag = "delete_from_search_${entry.uniqueKey}"
-                )
-
-                if (!entry.isSold && entry.originalStockItem != null) {
-                    Box(
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 26.dp,
+                    enableTapAnimation = false,
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    Column(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Brush.linearGradient(listOf(Color(0xFFFB5F7E), Color(0xFFD92D52))))
-                            .clickable { onSellClick() }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .testTag("sell_from_search_${entry.uniqueKey}")
+                            .fillMaxWidth()
+                            .heightIn(max = 630.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = "Sell This Mobile →",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                        // Header Row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(badgeBg.copy(alpha = 0.2f))
+                                            .border(1.dp, badgeBg, RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = statusText,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = badgeBg
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(entry.statusColorHex))
+                                        )
+                                        Text(
+                                            text = entry.sim,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colors.txt
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = entry.model,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.txt,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SmallDeleteButton(
+                                    onClick = onDeleteClick,
+                                    testTag = "modal_delete_search_${entry.uniqueKey}"
+                                )
+                                MiniButton(
+                                    text = "Close",
+                                    onClick = onDismiss,
+                                    height = 34.dp
+                                )
+                            }
+                        }
+
+                        // Price & Financial Summary Banner
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.kb)
+                                .border(1.dp, colors.kbd, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = if (entry.isSold) "SELLING PRICE" else "PURCHASE PRICE",
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.sub
+                                )
+                                Text(
+                                    text = if (entry.isSold) {
+                                        "PKR ${AppViewModel.formatPrice(entry.salePrice)}"
+                                    } else {
+                                        "PKR ${AppViewModel.formatPrice(entry.purchasePrice)}"
+                                    },
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = colors.ac,
+                                    fontFamily = InterFontFamily
+                                )
+                            }
+                            if (entry.isSold) {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "Bought: PKR ${AppViewModel.formatPrice(entry.purchasePrice)}",
+                                        fontSize = 11.sp,
+                                        color = colors.sub
+                                    )
+                                    Text(
+                                        text = "Profit: PKR ${AppViewModel.formatPrice(entry.profit)}",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (entry.profit >= 0L) Color(0xFF10B981) else Color(0xFFFB5F7E)
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = entry.paymentMethod.ifBlank { "Cash" },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.txt
+                                )
+                            }
+                        }
+
+                        // Mobile Photos Gallery
+                        if (entry.phonePhotoUris.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionHeader(text = "MOBILE PHOTOS (${entry.phonePhotoUris.size})")
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(entry.phonePhotoUris) { uri ->
+                                        AsyncImage(
+                                            model = uri,
+                                            contentDescription = entry.model,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(84.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
+                                                .clickable { onPhotoClick(uri) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Complete Specifications
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.kb)
+                                .border(1.dp, colors.kbd, RoundedCornerShape(16.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            SectionHeader(text = "MOBILE SPECIFICATIONS")
+                            val brand = stock?.brand ?: sold?.brand ?: ""
+                            if (brand.isNotBlank()) {
+                                SearchDetailRow("Brand", brand)
+                            }
+                            SearchDetailRow("Model", entry.model)
+                            SearchDetailRow("IMEI 1", entry.imei.ifBlank { "N/A" })
+                            if (entry.imei2.isNotBlank()) {
+                                SearchDetailRow("IMEI 2", entry.imei2)
+                            }
+                            SearchDetailRow("Network / SIM Status", entry.sim)
+                            val storage = stock?.storage ?: sold?.storage ?: ""
+                            val ram = stock?.ram ?: sold?.ram ?: ""
+                            if (storage.isNotBlank() || ram.isNotBlank()) {
+                                SearchDetailRow("Storage & RAM", "$storage / $ram")
+                            }
+                            val color = stock?.color ?: sold?.color ?: ""
+                            if (color.isNotBlank()) {
+                                SearchDetailRow("Color", color)
+                            }
+                            val box = stock?.box ?: sold?.box ?: ""
+                            if (box.isNotBlank()) {
+                                SearchDetailRow("Packaging / Box", box)
+                            }
+                            val body = stock?.bodyCondition ?: sold?.bodyCondition ?: ""
+                            if (body.isNotBlank()) {
+                                SearchDetailRow("Body Condition", body)
+                            }
+                            val screen = stock?.screenCondition ?: sold?.screenCondition ?: ""
+                            if (screen.isNotBlank()) {
+                                SearchDetailRow("Screen Condition", screen)
+                            }
+                            val battery = stock?.batteryHealth ?: sold?.batteryHealth ?: ""
+                            if (battery.isNotBlank()) {
+                                SearchDetailRow("Battery Health", battery)
+                            }
+                            val accessories = stock?.accessories ?: sold?.accessories ?: emptyList()
+                            if (accessories.isNotEmpty()) {
+                                SearchDetailRow("Accessories", accessories.joinToString(", "))
+                            }
+                            if (stock != null) {
+                                if (stock.warrantyTerms.isNotEmpty()) {
+                                    SearchDetailRow("Warranty Terms", stock.warrantyTerms.joinToString(", "))
+                                }
+                                if (stock.warrantyNote.isNotBlank()) {
+                                    SearchDetailRow("Warranty Note", stock.warrantyNote)
+                                }
+                                if (stock.purchaseRemarks.isNotBlank()) {
+                                    SearchDetailRow("Purchase Remarks", stock.purchaseRemarks)
+                                }
+                            }
+                            if (sold != null && sold.saleNote.isNotBlank()) {
+                                SearchDetailRow("Sale Notes", sold.saleNote)
+                            }
+                        }
+
+                        // Seller Information
+                        if (entry.sellerName.isNotBlank() || entry.sellerPhone.isNotBlank() || entry.sellerCnic.isNotBlank()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(colors.kb)
+                                    .border(1.dp, colors.kbd, RoundedCornerShape(16.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SectionHeader(text = "PURCHASED FROM (SELLER)")
+                                if (entry.sellerName.isNotBlank()) SearchDetailRow("Seller Name", entry.sellerName)
+                                val father = stock?.sellerFather ?: sold?.sellerFather ?: ""
+                                if (father.isNotBlank()) SearchDetailRow("Father's Name", father)
+                                if (entry.sellerPhone.isNotBlank()) SearchDetailRow("Phone", entry.sellerPhone)
+                                if (entry.sellerWa.isNotBlank()) SearchDetailRow("WhatsApp", entry.sellerWa)
+                                if (entry.sellerCnic.isNotBlank()) SearchDetailRow("CNIC", entry.sellerCnic)
+                                val addr = stock?.sellerAddress ?: sold?.sellerAddress ?: ""
+                                if (addr.isNotBlank()) SearchDetailRow("Address", addr)
+
+                                if (stock != null && (!stock.cnicFrontUri.isNullOrBlank() || !stock.cnicBackUri.isNullOrBlank())) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    SectionHeader(text = "SELLER CNIC PHOTOS")
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        if (!stock.cnicFrontUri.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = stock.cnicFrontUri,
+                                                contentDescription = "Seller CNIC Front",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(80.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .border(1.dp, colors.kbd, RoundedCornerShape(12.dp))
+                                                    .clickable { onPhotoClick(stock.cnicFrontUri) }
+                                            )
+                                        }
+                                        if (!stock.cnicBackUri.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = stock.cnicBackUri,
+                                                contentDescription = "Seller CNIC Back",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(80.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .border(1.dp, colors.kbd, RoundedCornerShape(12.dp))
+                                                    .clickable { onPhotoClick(stock.cnicBackUri) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Buyer Information (if sold)
+                        if (entry.isSold && sold != null) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(colors.kb)
+                                    .border(1.dp, colors.kbd, RoundedCornerShape(16.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SectionHeader(text = "SOLD TO (BUYER)")
+                                SearchDetailRow("Buyer Name", sold.customerName.ifBlank { "Walk-in Customer" })
+                                if (sold.customerPhone.isNotBlank()) SearchDetailRow("Phone", sold.customerPhone)
+                                if (sold.customerCnic.isNotBlank()) SearchDetailRow("CNIC", sold.customerCnic)
+                                if (sold.customerAddress.isNotBlank()) SearchDetailRow("Address", sold.customerAddress)
+                                if (sold.saleDateFormatted.isNotBlank()) SearchDetailRow("Sale Date", sold.saleDateFormatted)
+                                SearchDetailRow("Payment Method", sold.paymentMethod)
+                            }
+                        }
+
+                        if (!entry.isSold && entry.originalStockItem != null) {
+                            PrimaryButton(
+                                text = "Sell This Mobile",
+                                onClick = onSellClick,
+                                height = 50.dp,
+                                gradientColors = listOf(Color(0xFFFB5F7E), Color(0xFFD92D52)),
+                                shadowColor = Color(0x66FB5F7E),
+                                testTag = "sell_from_search_${entry.uniqueKey}"
+                            )
+                        }
+
+                        GlassActionButton(
+                            text = "Close",
+                            onClick = onDismiss,
+                            height = 42.dp,
+                            showChevron = false,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SearchDetailRow(label: String, value: String) {
+    val colors = LocalAppColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            color = colors.sub,
+            modifier = Modifier.weight(0.42f)
+        )
+        Text(
+            text = value,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.txt,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.58f)
+        )
     }
 }

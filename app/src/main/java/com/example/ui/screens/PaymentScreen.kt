@@ -183,12 +183,6 @@ fun PaymentScreen(
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-
-            MiniButton(
-                text = "+ Add Person",
-                onClick = { showAddPersonModal = true },
-                height = 36.dp
-            )
         }
 
         // Summary Overview Card

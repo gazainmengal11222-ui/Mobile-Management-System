@@ -96,8 +96,14 @@ fun SellingScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    val selectedStockItem = remember(uiState.stockItems, uiState.selectedStockItemId) {
-        uiState.stockItems.find { it.id == uiState.selectedStockItemId }
+    val availableStockItems = remember(uiState.stockItems, uiState.soldItems) {
+        val soldStockIds = uiState.soldItems.map { it.originalStockId }.filter { it != 0L }.toSet()
+        val soldIds = uiState.soldItems.map { it.id }.toSet()
+        uiState.stockItems.filter { it.id !in soldStockIds && it.id !in soldIds }
+    }
+
+    val selectedStockItem = remember(availableStockItems, uiState.selectedStockItemId) {
+        availableStockItems.find { it.id == uiState.selectedStockItemId }
     }
 
     // Inventory dropdown open/close state
@@ -267,7 +273,7 @@ fun SellingScreen(
                             )
                             if (selectedStockItem != null) {
                                 Text(
-                                    text = "${selectedStockItem.color} · ${selectedStockItem.simStatus} · ${selectedStockItem.box}",
+                                    text = "Purchase Price: PKR ${AppViewModel.formatPrice(selectedStockItem.price)} · ${selectedStockItem.color} · ${selectedStockItem.simStatus}",
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.ac,
@@ -316,7 +322,7 @@ fun SellingScreen(
                                         )
                                     }
                                 }
-                            } else if (uiState.stockItems.isNotEmpty()) {
+                            } else if (availableStockItems.isNotEmpty()) {
                                 // Little arrow / details pill when not yet selected: opens dropdown or shows first item details
                                 Row(
                                     modifier = Modifier
@@ -327,7 +333,7 @@ fun SellingScreen(
                                             if (!isInventoryDropdownOpen) {
                                                 isInventoryDropdownOpen = true
                                             } else {
-                                                detailsStockItem = uiState.stockItems.firstOrNull()
+                                                detailsStockItem = availableStockItems.firstOrNull()
                                             }
                                         }
                                         .padding(horizontal = 8.dp, vertical = 5.dp)
@@ -336,7 +342,7 @@ fun SellingScreen(
                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
-                                        text = "${uiState.stockItems.size}",
+                                        text = "${availableStockItems.size}",
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.ac
@@ -385,9 +391,75 @@ fun SellingScreen(
                         }
                     }
 
+                    // Selected Mobile Summary & Photos Preview (Click to open complete details)
+                    if (selectedStockItem != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(colors.kb)
+                                .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
+                                .clickable { detailsStockItem = selectedStockItem }
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
+                                .testTag("sell_selected_mobile_summary_card"),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = selectedStockItem.model,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.txt,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${selectedStockItem.storage} / ${selectedStockItem.ram} · ${selectedStockItem.color} · ${selectedStockItem.simStatus} · ${selectedStockItem.box}",
+                                        fontSize = 10.5.sp,
+                                        color = colors.sub,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "PKR ${AppViewModel.formatPrice(selectedStockItem.price)}",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = colors.ac,
+                                    fontFamily = InterFontFamily
+                                )
+                            }
+
+                            if (selectedStockItem.phonePhotoUris.isNotEmpty()) {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(selectedStockItem.phonePhotoUris) { uri ->
+                                        AsyncImage(
+                                            model = uri,
+                                            contentDescription = selectedStockItem.model,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(56.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .border(1.dp, colors.kbd, RoundedCornerShape(10.dp))
+                                                .clickable { previewPhotoUri = uri }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Expandable Inventory List
                     AnimatedVisibility(
-                        visible = isInventoryDropdownOpen && uiState.stockItems.isNotEmpty(),
+                        visible = isInventoryDropdownOpen && availableStockItems.isNotEmpty(),
                         enter = if (uiState.animationsEnabled) {
                             expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
                                 fadeIn(animationSpec = tween(180))
@@ -403,9 +475,9 @@ fun SellingScreen(
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            uiState.stockItems.forEach { stockItem ->
+                            availableStockItems.forEach { stockItem ->
                                 val isSelected = uiState.selectedStockItemId == stockItem.id
                                 InventoryDropdownMobileItemCard(
                                     item = stockItem,
@@ -628,7 +700,10 @@ fun SellingScreen(
                             MiniButton(
                                 text = "+ Custom Terms",
                                 onClick = { viewModel.toggleAddingSellCustomTerm() },
-                                height = 32.dp,
+                                height = 28.dp,
+                                horizontalPadding = 9.dp,
+                                fontSize = 10.5.sp,
+                                cornerRadius = 10.dp,
                                 modifier = Modifier.testTag("sell_add_custom_term_button")
                             )
                         }
@@ -774,56 +849,6 @@ fun SellingScreen(
                 shadowColor = Color(0x66FB5F7E),
                 modifier = Modifier.testTag("confirm_sale_button")
             )
-
-            // Recent Sold Mobiles with Small Delete Button
-            if (uiState.soldItems.isNotEmpty()) {
-                SectionHeader(text = "RECENT SOLD MOBILES (${uiState.soldItems.size})")
-                uiState.soldItems.forEach { sold ->
-                    GlassCard(
-                        cornerRadius = 18.dp,
-                        enableTapAnimation = false,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${sold.model} (${sold.storage} / ${sold.ram})",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.txt
-                                )
-                                Text(
-                                    text = "Buyer: ${sold.customerName} · ${sold.saleDateFormatted}",
-                                    fontSize = 10.5.sp,
-                                    color = colors.sub
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "PKR ${AppViewModel.formatCompactPrice(sold.salePrice)}",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.txt,
-                                    fontFamily = InterFontFamily
-                                )
-                                SmallDeleteButton(
-                                    onClick = { viewModel.deleteSoldItem(sold.id) },
-                                    testTag = "sell_delete_sold_${sold.id}"
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -1000,60 +1025,56 @@ private fun InventoryDropdownMobileItemCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(13.dp))
             .background(bgColor)
-            .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
+            .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(13.dp))
             .clickable { onClick() }
-            .padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
+            .padding(start = 12.dp, end = 10.dp, top = 9.dp, bottom = 9.dp)
             .testTag("sell_pick_stock_${item.id}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = "${item.model} (${item.storage} / ${item.ram})",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.txt,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "${item.color} · ${item.simStatus} · ${item.box}" +
-                    if (item.imei.isNotBlank()) " · IMEI: ...${item.imei.takeLast(4)}" else "",
-                fontSize = 10.5.sp,
-                color = colors.sub,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = item.model,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.txt,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
         Spacer(modifier = Modifier.width(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text(
+                text = "PKR ${AppViewModel.formatPrice(item.price)}",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.ac,
+                fontFamily = InterFontFamily,
+                maxLines = 1
+            )
             // Little button with little arrow to inspect full details of this variant
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF246BFD).copy(alpha = 0.16f))
-                    .border(1.dp, Color(0xFF246BFD).copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                    .border(1.dp, Color(0xFF246BFD).copy(alpha = 0.55f), RoundedCornerShape(8.dp))
                     .clickable { onDetailsClick() }
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                    .padding(horizontal = 7.dp, vertical = 4.dp)
                     .testTag("sell_dropdown_item_details_${item.id}"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = "Details",
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.ac
                 )
-                Canvas(modifier = Modifier.size(8.dp)) {
+                Canvas(modifier = Modifier.size(7.dp)) {
                     val path = Path().apply {
                         moveTo(size.width * 0.28f, size.height * 0.18f)
                         lineTo(size.width * 0.74f, size.height * 0.5f)
@@ -1062,7 +1083,7 @@ private fun InventoryDropdownMobileItemCard(
                     drawPath(
                         path = path,
                         color = colors.ac,
-                        style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
             }
@@ -1158,7 +1179,7 @@ private fun SellMobileFullDetailsDialog(
                             }
                         }
 
-                        // Condition & PTA / SIM Status Banner (Purchase price hidden from buyer)
+                        // Purchase Price & SIM Status Banner
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1171,16 +1192,16 @@ private fun SellMobileFullDetailsDialog(
                         ) {
                             Column {
                                 Text(
-                                    text = "CONDITION & PACKAGING",
+                                    text = "PURCHASE PRICE",
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.sub
                                 )
                                 Text(
-                                    text = "${item.bodyCondition} · ${item.box}",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.txt,
+                                    text = "PKR ${AppViewModel.formatPrice(item.price)}",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = colors.ac,
                                     fontFamily = InterFontFamily
                                 )
                             }

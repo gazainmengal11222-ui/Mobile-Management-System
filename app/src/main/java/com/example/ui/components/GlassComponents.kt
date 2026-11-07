@@ -2661,25 +2661,30 @@ fun MiniButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 44.dp
+    height: Dp = 44.dp,
+    horizontalPadding: Dp = 14.dp,
+    fontSize: androidx.compose.ui.unit.TextUnit = 12.sp,
+    cornerRadius: Dp = 14.dp
 ) {
     val colors = SohailTheme.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(cornerRadius))
             .background(colors.kb)
-            .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
+            .border(1.dp, colors.kbd, RoundedCornerShape(cornerRadius))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = horizontalPadding)
     ) {
         Text(
             text = text,
-            fontSize = 12.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             color = colors.ac,
-            fontFamily = FontFamily.SansSerif
+            fontFamily = FontFamily.SansSerif,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -2758,34 +2763,19 @@ fun SmallDeleteButton(
     testTag: String = ""
 ) {
     val deleteRed = Color(0xFFEF4444)
-    val scale = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
 
     Row(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            }
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(7.dp))
             .background(deleteRed.copy(alpha = 0.14f))
-            .border(1.dp, deleteRed.copy(alpha = 0.48f), RoundedCornerShape(8.dp))
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        scope.launch { scale.animateTo(0.9f, spring(dampingRatio = 0.6f, stiffness = 600f)) }
-                        tryAwaitRelease()
-                        scope.launch { scale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 520f)) }
-                    },
-                    onTap = { onClick() }
-                )
-            }
-            .padding(horizontal = if (iconOnly) 6.dp else 8.dp, vertical = 4.dp)
+            .border(1.dp, deleteRed.copy(alpha = 0.48f), RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = if (iconOnly) 5.dp else 7.dp, vertical = 3.5.dp)
             .let { if (testTag.isNotEmpty()) it.testTag(testTag) else it },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.5.dp)
     ) {
-        Canvas(modifier = Modifier.size(11.dp)) {
+        Canvas(modifier = Modifier.size(10.dp)) {
             val s = size.width / 24f
             val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             // Lid
@@ -2831,13 +2821,15 @@ fun SmallDeleteButton(
         if (!iconOnly) {
             Text(
                 text = label,
-                fontSize = 9.5.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 color = deleteRed,
                 fontFamily = FontFamily.SansSerif,
+                maxLines = 1,
+                softWrap = false,
                 style = TextStyle(
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    lineHeight = 11.sp
+                    lineHeight = 10.sp
                 )
             )
         }
