@@ -167,7 +167,7 @@ fun StockScreen(
             GlassTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
-                placeholder = "Search model or IMEI",
+                placeholder = "",
                 testTag = "stock_search_input"
             )
         }

@@ -420,7 +420,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.seller,
                                 onValueChange = { viewModel.updateBuySeller(it) },
-                                placeholder = "Full name",
+                                placeholder = "",
                                 isError = f.hasAttemptedSubmit && f.seller.trim().isEmpty(),
                                 testTag = "input_seller_name"
                             )
@@ -433,7 +433,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.father,
                                 onValueChange = { viewModel.updateBuyFather(it) },
-                                placeholder = "Optional",
+                                placeholder = "",
                                 testTag = "input_father_name"
                             )
                         }
@@ -445,7 +445,7 @@ fun BuyScreen(
                         GlassTextField(
                             value = f.cnic,
                             onValueChange = { viewModel.updateBuyCnic(it) },
-                            placeholder = "35202-1234567-1",
+                            placeholder = "",
                             keyboardType = KeyboardType.Number,
                             isError = f.hasAttemptedSubmit && f.cnic.filter { it.isDigit() }.length != 13,
                             testTag = "input_cnic"
@@ -549,7 +549,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.phone,
                                 onValueChange = { viewModel.updateBuyPhone(it) },
-                                placeholder = "3XX XXXXXXX",
+                                placeholder = "",
                                 keyboardType = KeyboardType.Phone,
                                 isError = f.hasAttemptedSubmit && f.phone.filter { it.isDigit() }.length < 10,
                                 modifier = Modifier.weight(1f),
@@ -599,7 +599,7 @@ fun BuyScreen(
                                 GlassTextField(
                                     value = if (f.isWaSameAsPhone) f.phone else f.wa,
                                     onValueChange = { if (!f.isWaSameAsPhone) viewModel.updateBuyWa(it) },
-                                    placeholder = "3XX XXXXXXX",
+                                    placeholder = "",
                                     keyboardType = KeyboardType.Phone,
                                     modifier = Modifier.fillMaxWidth(),
                                     testTag = "input_wa_number"
@@ -631,7 +631,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.addr,
                                 onValueChange = { viewModel.updateBuyAddr(it) },
-                                placeholder = "Optional",
+                                placeholder = "",
                                 testTag = "input_seller_address"
                             )
                         }
@@ -643,7 +643,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.srem,
                                 onValueChange = { viewModel.updateBuySrem(it) },
-                                placeholder = "Identity notes",
+                                placeholder = "",
                                 testTag = "input_seller_remarks"
                             )
                         }
@@ -698,13 +698,13 @@ fun BuyScreen(
                                 options = brandOptions,
                                 selectedOption = f.brand,
                                 onOptionSelected = { viewModel.updateBuyBrand(it) },
-                                placeholder = "Select brand",
+                                placeholder = "",
                                 isError = f.hasAttemptedSubmit && f.brand.trim().isEmpty(),
                                 showCustomOption = true,
                                 onCustomSelected = {
                                     customCategoryTarget = "brand"
                                     customCategoryTitle = "Custom Mobile Brand"
-                                    customCategoryPlaceholder = "Enter brand name"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -718,13 +718,13 @@ fun BuyScreen(
                                 options = modelOptions.ifEmpty { listOf("Other model") },
                                 selectedOption = f.model,
                                 onOptionSelected = { viewModel.updateBuyModel(it) },
-                                placeholder = "Select model",
+                                placeholder = "",
                                 isError = f.hasAttemptedSubmit && f.model.trim().isEmpty(),
                                 showCustomOption = true,
                                 onCustomSelected = {
                                     customCategoryTarget = "model"
                                     customCategoryTitle = "Custom Model (${f.brand.ifBlank { "Mobile" }})"
-                                    customCategoryPlaceholder = "Enter model name"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -743,7 +743,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.imei1,
                                 onValueChange = { viewModel.updateBuyImei1(it) },
-                                placeholder = "IMEI 1",
+                                placeholder = "",
                                 keyboardType = KeyboardType.Number,
                                 testTag = "input_imei1"
                             )
@@ -757,7 +757,7 @@ fun BuyScreen(
                             GlassTextField(
                                 value = f.imei2,
                                 onValueChange = { viewModel.updateBuyImei2(it) },
-                                placeholder = "IMEI 2",
+                                placeholder = "",
                                 keyboardType = KeyboardType.Number,
                                 testTag = "input_imei2"
                             )
@@ -782,7 +782,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "sim"
                                     customCategoryTitle = "Custom Network / SIM Status"
-                                    customCategoryPlaceholder = "Enter SIM status"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -810,7 +810,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "box"
                                     customCategoryTitle = "Custom Packaging / Box"
-                                    customCategoryPlaceholder = "Enter packaging option"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -834,7 +834,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "storage"
                                     customCategoryTitle = "Custom Storage"
-                                    customCategoryPlaceholder = "e.g. 2TB"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -862,7 +862,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "ram"
                                     customCategoryTitle = "Custom RAM"
-                                    customCategoryPlaceholder = "e.g. 24GB"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -886,7 +886,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "color"
                                     customCategoryTitle = "Custom Color"
-                                    customCategoryPlaceholder = "Enter color"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -914,7 +914,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "body"
                                     customCategoryTitle = "Custom Body Condition"
-                                    customCategoryPlaceholder = "Enter body condition"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -958,7 +958,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "screen"
                                     customCategoryTitle = "Custom Screen Condition"
-                                    customCategoryPlaceholder = "Enter screen condition"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -986,7 +986,7 @@ fun BuyScreen(
                                 onCustomSelected = {
                                     customCategoryTarget = "battery"
                                     customCategoryTitle = "Custom Battery Health"
-                                    customCategoryPlaceholder = "e.g. 92%"
+                                    customCategoryPlaceholder = ""
                                 }
                             )
                         }
@@ -1039,16 +1039,10 @@ fun BuyScreen(
                                 drawCircle(color = colors.ac, radius = 3.5f * s, center = Offset(12f * s, 13f * s), style = Stroke(width = 1.8.dp.toPx()))
                             }
                             Text(
-                                text = "+ Add Phone Photos",
+                                text = "Add Photos",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.txt
-                            )
-                            Text(
-                                text = "Take Photo or Choose from Gallery",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.sub
                             )
                         }
                     }
@@ -1307,7 +1301,7 @@ fun BuyScreen(
                         GlassTextField(
                             value = f.price,
                             onValueChange = { viewModel.updateBuyPrice(it) },
-                            placeholder = "0",
+                            placeholder = "",
                             keyboardType = KeyboardType.Number,
                             isError = f.hasAttemptedSubmit && (f.price.filter { it.isDigit() }.toLongOrNull() ?: 0L) <= 0L,
                             testTag = "input_purchase_price"

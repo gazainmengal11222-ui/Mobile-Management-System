@@ -368,7 +368,7 @@ fun ReceiptsScreen(
                 GlassTextField(
                     value = uiState.receiptSearchQuery,
                     onValueChange = viewModel::updateReceiptSearchQuery,
-                    placeholder = "Search by Receipt #, Name, Phone Model, or IMEI...",
+                    placeholder = "",
                     testTag = "receipts_search_input"
                 )
 
@@ -886,7 +886,7 @@ fun ReceiptDetailModal(
                             GlassTextField(
                                 value = paidInput,
                                 onValueChange = { paidInput = it.filter { c -> c.isDigit() } },
-                                placeholder = "Amount Paid (PKR)",
+                                placeholder = "",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 testTag = "receipt_edit_paid_input"
                             )

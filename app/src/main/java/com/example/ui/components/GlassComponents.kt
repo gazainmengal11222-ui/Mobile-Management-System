@@ -1070,7 +1070,7 @@ fun ChevronLeftIcon(color: Color, modifier: Modifier = Modifier) {
 fun GlassTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String,
+    placeholder: String = "",
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
@@ -1150,18 +1150,6 @@ fun GlassTextField(
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        if (value.isEmpty() && placeholder.isNotEmpty()) {
-            Text(
-                text = placeholder,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.sub.copy(alpha = 0.7f),
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
         BasicTextField(
             value = textFieldValue,
             onValueChange = { newTfv ->
@@ -1194,7 +1182,7 @@ fun GlassDropdown(
     selectedOption: String,
     onOptionSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Select",
+    placeholder: String = "",
     isError: Boolean = false,
     showCustomOption: Boolean = false,
     onCustomSelected: (() -> Unit)? = null
@@ -1600,7 +1588,7 @@ fun GlassDropdown(
 @Composable
 fun CustomInputDialog(
     title: String,
-    placeholder: String = "Enter value",
+    placeholder: String = "",
     initialValue: String = "",
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
@@ -2029,13 +2017,6 @@ fun RealPhotoTile(
                     color = colors.txt,
                     fontFamily = FontFamily.SansSerif,
                     textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "+ Add Proof",
-                    fontSize = 10.sp,
-                    color = colors.sub,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = FontFamily.SansSerif
                 )
             }
         }
@@ -2593,13 +2574,15 @@ fun PhotoUploadTile(
                 fontFamily = FontFamily.SansSerif,
                 textAlign = TextAlign.Center
             )
-            Text(
-                text = if (isAdded) "Added" else "+ Add Proof",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isAdded) Color(0xFF34D399) else colors.sub,
-                fontFamily = FontFamily.SansSerif
-            )
+            if (isAdded) {
+                Text(
+                    text = "Added",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF34D399),
+                    fontFamily = FontFamily.SansSerif
+                )
+            }
         }
     }
 }

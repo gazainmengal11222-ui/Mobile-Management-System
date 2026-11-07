@@ -283,7 +283,7 @@ fun SearchScreen(
                     GlassTextField(
                         value = rawQuery,
                         onValueChange = onQueryChange,
-                        placeholder = "Search by IMEI, seller/buyer name, or phone number",
+                        placeholder = "",
                         modifier = Modifier.weight(1f),
                         testTag = "global_search_input"
                     )

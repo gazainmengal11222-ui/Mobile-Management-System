@@ -951,7 +951,7 @@ fun HomeScreen(
                             GlassTextField(
                                 value = draftShopName,
                                 onValueChange = { draftShopName = it },
-                                placeholder = "Sohail Mobile Zone",
+                                placeholder = "",
                                 testTag = "rename_shop_name_input"
                             )
                         }
@@ -961,7 +961,7 @@ fun HomeScreen(
                             GlassTextField(
                                 value = draftShopSlogan,
                                 onValueChange = { draftShopSlogan = it },
-                                placeholder = "Box Pack & Used Mobile Seller",
+                                placeholder = "",
                                 testTag = "rename_shop_slogan_input"
                             )
                         }

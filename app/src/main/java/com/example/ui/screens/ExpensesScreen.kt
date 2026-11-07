@@ -160,7 +160,7 @@ fun ExpensesScreen(
                     GlassTextField(
                         value = amount,
                         onValueChange = { amount = it.filter { c -> c.isDigit() } },
-                        placeholder = "0",
+                        placeholder = "",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         testTag = "expense_amount_input"
                     )
@@ -172,7 +172,7 @@ fun ExpensesScreen(
                     GlassTextField(
                         value = note,
                         onValueChange = { note = it },
-                        placeholder = "Optional",
+                        placeholder = "",
                         testTag = "expense_note_input"
                     )
                 }

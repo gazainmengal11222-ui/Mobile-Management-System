@@ -243,7 +243,7 @@ fun CustomersScreen(
         GlassTextField(
             value = searchCustomerQuery,
             onValueChange = { searchCustomerQuery = it },
-            placeholder = "Search buyers or sellers by name, phone, CNIC, or IMEI...",
+            placeholder = "",
             testTag = "search_customers_input"
         )
 

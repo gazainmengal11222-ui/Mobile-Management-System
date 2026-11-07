@@ -528,7 +528,7 @@ fun SellingScreen(
                             GlassTextField(
                                 value = uiState.sellCustomer,
                                 onValueChange = { viewModel.updateSellCustomer(it) },
-                                placeholder = "Full name",
+                                placeholder = "",
                                 testTag = "sell_customer_input"
                             )
                         }
@@ -541,7 +541,7 @@ fun SellingScreen(
                             GlassTextField(
                                 value = uiState.sellCustomerPhone,
                                 onValueChange = { viewModel.updateSellCustomerPhone(it) },
-                                placeholder = "0300-1234567",
+                                placeholder = "",
                                 keyboardType = KeyboardType.Phone,
                                 testTag = "sell_customer_phone_input"
                             )
@@ -562,7 +562,7 @@ fun SellingScreen(
                             GlassTextField(
                                 value = uiState.sellCustomerCnic,
                                 onValueChange = { viewModel.updateSellCustomerCnic(it) },
-                                placeholder = "35202-0000000-0",
+                                placeholder = "",
                                 keyboardType = KeyboardType.Number,
                                 modifier = Modifier.fillMaxWidth(),
                                 testTag = "sell_customer_cnic_input"
@@ -577,7 +577,7 @@ fun SellingScreen(
                             GlassTextField(
                                 value = uiState.sellCustomerAddress,
                                 onValueChange = { viewModel.updateSellCustomerAddress(it) },
-                                placeholder = "City / Street address",
+                                placeholder = "",
                                 modifier = Modifier.fillMaxWidth(),
                                 testTag = "sell_customer_address_input"
                             )
@@ -617,7 +617,7 @@ fun SellingScreen(
                                 onValueChange = { newPrice ->
                                     viewModel.updateSellPrice(newPrice)
                                 },
-                                placeholder = "0",
+                                placeholder = "",
                                 keyboardType = KeyboardType.Number,
                                 testTag = "sell_price_input"
                             )

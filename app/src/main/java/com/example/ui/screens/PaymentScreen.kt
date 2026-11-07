@@ -247,7 +247,7 @@ fun PaymentScreen(
                 GlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = "Search people by name or WhatsApp phone number...",
+                    placeholder = "",
                     testTag = "payment_person_search_input"
                 )
                 PrimaryButton(
@@ -697,7 +697,7 @@ private fun PersonRecordFormDialog(
     val colors = LocalAppColors.current
     var name by remember { mutableStateOf(initialRecord?.name ?: "") }
     var fatherName by remember { mutableStateOf(initialRecord?.fatherName ?: "") }
-    var whatsappNumber by remember { mutableStateOf(initialRecord?.whatsappNumber ?: "+92 ") }
+    var whatsappNumber by remember { mutableStateOf(initialRecord?.whatsappNumber ?: "") }
     var amountWillGiveMe by remember {
         val initVal = initialRecord?.let { if (it.amountToReceive > 0L) it.amountToReceive else it.amountICanGive }
         mutableStateOf(initVal?.takeIf { it > 0L }?.toString() ?: "")
@@ -786,7 +786,7 @@ private fun PersonRecordFormDialog(
                                 GlassTextField(
                                     value = name,
                                     onValueChange = { name = it },
-                                    placeholder = "Full name",
+                                    placeholder = "",
                                     testTag = "person_name_input"
                                 )
                             }
@@ -799,7 +799,7 @@ private fun PersonRecordFormDialog(
                                 GlassTextField(
                                     value = fatherName,
                                     onValueChange = { fatherName = it },
-                                    placeholder = "Father's name",
+                                    placeholder = "",
                                     testTag = "person_father_name_input"
                                 )
                             }
@@ -810,7 +810,7 @@ private fun PersonRecordFormDialog(
                             GlassTextField(
                                 value = whatsappNumber,
                                 onValueChange = { whatsappNumber = it },
-                                placeholder = "+92 300 1234567",
+                                placeholder = "",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                 testTag = "person_whatsapp_input"
                             )
@@ -821,7 +821,7 @@ private fun PersonRecordFormDialog(
                             GlassTextField(
                                 value = amountWillGiveMe,
                                 onValueChange = { amountWillGiveMe = it.filter { c -> c.isDigit() } },
-                                placeholder = "Enter rupees he will give me (0)",
+                                placeholder = "",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 testTag = "person_amount_can_give_input"
                             )
@@ -832,7 +832,7 @@ private fun PersonRecordFormDialog(
                             GlassTextField(
                                 value = amountGiven,
                                 onValueChange = { amountGiven = it.filter { c -> c.isDigit() } },
-                                placeholder = "Enter amount given to person (0)",
+                                placeholder = "",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 testTag = "person_amount_given_input"
                             )
@@ -868,7 +868,7 @@ private fun PersonRecordFormDialog(
                             GlassTextField(
                                 value = notes,
                                 onValueChange = { notes = it },
-                                placeholder = "Optional note or reference",
+                                placeholder = "",
                                 testTag = "person_notes_input"
                             )
                         }
@@ -950,7 +950,7 @@ private fun PersonTransactionDialog(
                         GlassTextField(
                             value = amountText,
                             onValueChange = { amountText = it.filter { c -> c.isDigit() } },
-                            placeholder = "0",
+                            placeholder = "",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             testTag = "person_tx_amount_input"
                         )
@@ -961,7 +961,7 @@ private fun PersonTransactionDialog(
                         GlassTextField(
                             value = noteText,
                             onValueChange = { noteText = it },
-                            placeholder = "e.g. Cash handed over at shop",
+                            placeholder = "",
                             testTag = "person_tx_note_input"
                         )
                     }

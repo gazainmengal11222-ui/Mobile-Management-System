@@ -316,7 +316,7 @@ fun SettingsScreen(
                     GlassTextField(
                         value = shopProfile.name,
                         onValueChange = viewModel::updateShopName,
-                        placeholder = "Sohail Mobile Zone",
+                        placeholder = "",
                         testTag = "settings_shop_name_input"
                     )
                 }
@@ -326,7 +326,7 @@ fun SettingsScreen(
                     GlassTextField(
                         value = shopProfile.tagline,
                         onValueChange = viewModel::updateShopTagline,
-                        placeholder = "Box Pack & Used Mobile Seller",
+                        placeholder = "",
                         testTag = "settings_shop_tagline_input"
                     )
                 }
@@ -343,7 +343,7 @@ fun SettingsScreen(
                         GlassTextField(
                             value = shopProfile.contactPhone,
                             onValueChange = viewModel::updateShopContactPhone,
-                            placeholder = "+92 300 0000000",
+                            placeholder = "",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             testTag = "settings_shop_phone_input"
                         )
@@ -357,7 +357,7 @@ fun SettingsScreen(
                         GlassTextField(
                             value = shopProfile.address,
                             onValueChange = viewModel::updateShopAddress,
-                            placeholder = "Main Mobile Market",
+                            placeholder = "",
                             testTag = "settings_shop_address_input"
                         )
                     }
@@ -368,7 +368,7 @@ fun SettingsScreen(
                     GlassTextField(
                         value = shopProfile.ownerWhatsapp,
                         onValueChange = viewModel::updateShopOwnerWhatsapp,
-                        placeholder = "+92 300 0000000",
+                        placeholder = "",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         testTag = "settings_owner_whatsapp_input"
                     )
@@ -726,7 +726,7 @@ private fun ChangePinDialog(
                 GlassTextField(
                     value = newPin,
                     onValueChange = { newPin = it.filter { c -> c.isDigit() }.take(6) },
-                    placeholder = "Enter 4-6 digit PIN",
+                    placeholder = "",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     testTag = "change_pin_input"
                 )

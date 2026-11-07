@@ -359,14 +359,6 @@ private fun AppPinLockOverlay(
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (enteredPin.isEmpty()) {
-                        Text(
-                            text = "Enter PIN",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1F2937)
-                        )
-                    }
                     androidx.compose.foundation.text.BasicTextField(
                         value = enteredPin,
                         onValueChange = {
