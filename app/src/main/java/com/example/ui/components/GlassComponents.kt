@@ -1072,6 +1072,7 @@ fun GlassTextField(
     onValueChange: (String) -> Unit,
     placeholder: String = "",
     modifier: Modifier = Modifier,
+    height: Dp = 44.dp,
     isError: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -1143,7 +1144,7 @@ fun GlassTextField(
                 ambientColor = if (isError) Color(0x66FB5F7E) else colors.ac.copy(alpha = 0.45f),
                 spotColor = if (isError) Color(0x66FB5F7E) else colors.ac.copy(alpha = 0.45f)
             )
-            .height(44.dp)
+            .height(height)
             .clip(RoundedCornerShape(14.dp))
             .background(colors.kb)
             .border(borderWidth, borderColor, RoundedCornerShape(14.dp))
@@ -2701,19 +2702,21 @@ fun SectionHeader(
         Column {
             Text(
                 text = "$number. $title".uppercase(),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = if (subtitle.isEmpty()) 11.sp else 9.sp,
+                fontWeight = if (subtitle.isEmpty()) FontWeight.Bold else FontWeight.SemiBold,
                 letterSpacing = 0.14.sp,
-                color = colors.sub,
+                color = if (subtitle.isEmpty()) colors.txt else colors.sub,
                 fontFamily = FontFamily.SansSerif
             )
-            Text(
-                text = subtitle,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.txt,
-                fontFamily = FontFamily.SansSerif
-            )
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.txt,
+                    fontFamily = FontFamily.SansSerif
+                )
+            }
         }
     }
 }

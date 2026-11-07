@@ -102,7 +102,7 @@ class ExampleUnitTest {
     assertEquals(0, vm.uiState.value.stockItems.size)
     assertEquals(com.example.model.AppScreen.BUY, vm.uiState.value.currentScreen)
     assertTrue(vm.uiState.value.buyForm.hasAttemptedSubmit)
-    assertEquals(6, vm.getMissingRequiredFields().size)
+    assertEquals(7, vm.getMissingRequiredFields().size)
 
     // Fill only partial mandatory fields -> still should not save
     vm.updateBuySeller("Hassan")
@@ -112,10 +112,23 @@ class ExampleUnitTest {
     assertEquals(0, vm.uiState.value.stockItems.size)
     assertEquals(com.example.model.AppScreen.BUY, vm.uiState.value.currentScreen)
 
-    // Fill remaining mandatory fields (Mobile Brand, Mobile Model, Purchase Price) -> saves and navigates to STOCK
+    // Fill remaining mandatory fields but with < 4 digit IMEI 1 -> still should not save
     vm.updateBuyBrand("Apple")
     vm.updateBuyModel("iPhone 16 Pro Max")
+    vm.updateBuyImei1("123")
     vm.updateBuyPrice("280000")
+    vm.savePurchase(andViewStock = true)
+    assertEquals(0, vm.uiState.value.stockItems.size)
+
+    // Valid IMEI 1 (4-15 digits, capped at 15) and invalid non-empty IMEI 2 (< 4 digits) -> still should not save
+    vm.updateBuyImei1("351234567890123999abc")
+    assertEquals("351234567890123", vm.uiState.value.buyForm.imei1)
+    vm.updateBuyImei2("99")
+    vm.savePurchase(andViewStock = true)
+    assertEquals(0, vm.uiState.value.stockItems.size)
+
+    // Clear optional IMEI 2 -> saves and navigates to STOCK
+    vm.updateBuyImei2("")
     vm.savePurchase(andViewStock = true)
     assertEquals(1, vm.uiState.value.stockItems.size)
     assertEquals(com.example.model.AppScreen.STOCK, vm.uiState.value.currentScreen)

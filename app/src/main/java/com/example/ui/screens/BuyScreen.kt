@@ -730,7 +730,15 @@ fun BuyScreen(
                         }
                     }
 
-                    // IMEI 1 & IMEI 2 (Optional) (2-column row)
+                    // IMEI 1 * & IMEI 2 (Optional) (2-column row)
+                    val imei1Digits = f.imei1.filter { it.isDigit() }
+                    val isImei1TypingInvalid = imei1Digits.isNotEmpty() && imei1Digits.length !in 4..15
+                    val isImei1SubmitInvalid = f.hasAttemptedSubmit && imei1Digits.length !in 4..15
+                    val isImei1Error = isImei1TypingInvalid || isImei1SubmitInvalid
+
+                    val imei2Digits = f.imei2.filter { it.isDigit() }
+                    val isImei2Error = f.imei2.isNotBlank() && imei2Digits.length !in 4..15
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -739,14 +747,23 @@ fun BuyScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            FormCaption(text = "IMEI 1")
+                            FormCaption(text = "IMEI 1 *")
                             GlassTextField(
                                 value = f.imei1,
                                 onValueChange = { viewModel.updateBuyImei1(it) },
                                 placeholder = "",
                                 keyboardType = KeyboardType.Number,
+                                isError = isImei1Error,
                                 testTag = "input_imei1"
                             )
+                            if (isImei1Error) {
+                                Text(
+                                    text = if (imei1Digits.isEmpty()) "Required (4–15 digits)" else "Must be 4–15 digits (${imei1Digits.length}/15)",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFFB5F7E)
+                                )
+                            }
                         }
 
                         Column(
@@ -759,8 +776,17 @@ fun BuyScreen(
                                 onValueChange = { viewModel.updateBuyImei2(it) },
                                 placeholder = "",
                                 keyboardType = KeyboardType.Number,
+                                isError = isImei2Error,
                                 testTag = "input_imei2"
                             )
+                            if (isImei2Error) {
+                                Text(
+                                    text = "Must be 4–15 digits (${imei2Digits.length}/15)",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFFB5F7E)
+                                )
+                            }
                         }
                     }
 
@@ -1267,17 +1293,17 @@ fun BuyScreen(
             // -------------------------------------------------------------
             // SECTION 4: PRICING (AT THE LAST)
             // -------------------------------------------------------------
-            GlassCard(cornerRadius = 26.dp) {
+            GlassCard(cornerRadius = 22.dp) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     SectionHeader(
                         number = "4",
-                        title = "PRICING",
+                        title = "PRICING *",
                         subtitle = "",
                         icon = {
-                            Canvas(modifier = Modifier.size(18.dp)) {
+                            Canvas(modifier = Modifier.size(16.dp)) {
                                 val s = size.width / 24f
                                 drawRoundRect(
                                     color = colors.ac,
@@ -1296,17 +1322,16 @@ fun BuyScreen(
                         }
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FormCaption(text = "PURCHASE PRICE (PKR) *")
-                        GlassTextField(
-                            value = f.price,
-                            onValueChange = { viewModel.updateBuyPrice(it) },
-                            placeholder = "",
-                            keyboardType = KeyboardType.Number,
-                            isError = f.hasAttemptedSubmit && (f.price.filter { it.isDigit() }.toLongOrNull() ?: 0L) <= 0L,
-                            testTag = "input_purchase_price"
-                        )
-                    }
+                    GlassTextField(
+                        value = f.price,
+                        onValueChange = { viewModel.updateBuyPrice(it) },
+                        placeholder = "",
+                        height = 38.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardType = KeyboardType.Number,
+                        isError = f.hasAttemptedSubmit && (f.price.filter { it.isDigit() }.toLongOrNull() ?: 0L) <= 0L,
+                        testTag = "input_purchase_price"
+                    )
                 }
             }
 

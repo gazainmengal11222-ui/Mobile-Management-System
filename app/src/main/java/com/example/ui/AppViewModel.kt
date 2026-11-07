@@ -431,8 +431,14 @@ class AppViewModel : ViewModel() {
     }
 
     fun updateBuyModel(model: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(model = model)) }
-    fun updateBuyImei1(v: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(imei1 = v)) }
-    fun updateBuyImei2(v: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(imei2 = v)) }
+    fun updateBuyImei1(v: String) {
+        val clean = v.filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(buyForm = it.buyForm.copy(imei1 = clean)) }
+    }
+    fun updateBuyImei2(v: String) {
+        val clean = v.filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(buyForm = it.buyForm.copy(imei2 = clean)) }
+    }
     fun updateBuySim(v: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(sim = v)) }
     fun updateBuyBox(v: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(box = v)) }
     fun updateBuyStorage(v: String) = _uiState.update { it.copy(buyForm = it.buyForm.copy(storage = v)) }
@@ -606,16 +612,28 @@ class AppViewModel : ViewModel() {
         if (digitsOnly(f.phone).length < 10) missing.add("Phone Number")
         if (f.brand.trim().isEmpty()) missing.add("Mobile Brand")
         if (f.model.trim().isEmpty()) missing.add("Mobile Model")
+        val imei1Digits = digitsOnly(f.imei1)
+        if (imei1Digits.length !in 4..15) missing.add("IMEI 1 (4–15 digits)")
+        val imei2Digits = digitsOnly(f.imei2)
+        if (f.imei2.isNotBlank() && imei2Digits.length !in 4..15) missing.add("IMEI 2 (4–15 digits)")
         val priceNum = digitsOnly(f.price).toLongOrNull() ?: 0L
-        if (priceNum <= 0L) missing.add("Purchase Price")
+        if (priceNum <= 0L) missing.add("Pricing")
 
         return missing
     }
 
     fun getRequiredCount(): Pair<Int, Int> {
-        val total = 6
-        val missing = getMissingRequiredFields().size
-        return Pair(total - missing, total)
+        val f = _uiState.value.buyForm
+        val digitsOnly: (String) -> String = { it.filter { c -> c.isDigit() } }
+        var ok = 0
+        if (f.seller.trim().isNotEmpty()) ok++
+        if (digitsOnly(f.cnic).length == 13) ok++
+        if (digitsOnly(f.phone).length >= 10) ok++
+        if (f.brand.trim().isNotEmpty()) ok++
+        if (f.model.trim().isNotEmpty()) ok++
+        if (digitsOnly(f.imei1).length in 4..15) ok++
+        if ((digitsOnly(f.price).toLongOrNull() ?: 0L) > 0L) ok++
+        return Pair(ok, 7)
     }
 
     fun savePurchase(andViewStock: Boolean) {
