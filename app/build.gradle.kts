@@ -17,8 +17,8 @@ android {
     minSdk = 24
     targetSdk = 36
     val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-    versionCode = 100 + ciRunNumber
-    versionName = "1.$ciRunNumber"
+    versionCode = (System.currentTimeMillis() / 60000L).toInt()
+    versionName = "2.$ciRunNumber"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -68,6 +68,11 @@ android {
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
+  }
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
   }
 }
 
