@@ -535,7 +535,7 @@ fun SettingsScreen(
                         raw
                     }
                     val directApkDownloadUrl = if (normalizedRepo.contains("/")) {
-                        "https://github.com/$normalizedRepo/releases/latest/download/Sohail-Mobile-Zone.apk"
+                        "https://github.com/$normalizedRepo/raw/HEAD/Sohail-Mobile-Zone.apk"
                     } else {
                         "https://github.com"
                     }

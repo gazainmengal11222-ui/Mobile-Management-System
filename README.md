@@ -6,20 +6,25 @@ Box Pack & Used Mobile Shop Management App (Inventory, Buying, Selling, Receipts
 
 ## ⬇️ Download APK Directly to Your Phone (No USB Cable Needed)
 
-Once pushed to GitHub, **GitHub Actions** automatically builds the signed Android `.apk` file and publishes it to your repository's **Releases** page.
+The ready-to-install **`Sohail-Mobile-Zone.apk`** file is included directly in the root of this repository!
 
-### 👉 [**Click Here to Download `Sohail-Mobile-Zone.apk` (Latest Release)**](../../releases/latest/download/Sohail-Mobile-Zone.apk)
+### 👉 [**Click Here to Download `Sohail-Mobile-Zone.apk` Instantly**](./Sohail-Mobile-Zone.apk?raw=true)
+
+*(Or tap **`Sohail-Mobile-Zone.apk`** in the file list above, then tap **Download** / **View raw** on your phone).*
 
 ---
 
 ### How to Download & Install on Your Android Phone Without USB:
 
 1. **Push from AI Studio to GitHub**:
-   - In Google AI Studio, click the **GitHub / Export** icon in the top menu and push this project to your GitHub repository.
-2. **Wait ~2 Minutes for GitHub Actions**:
-   - Open your GitHub repository. The **Build & Publish Android APK** workflow (`.github/workflows/build-apk.yml`) runs automatically and builds `Sohail-Mobile-Zone.apk`.
-3. **Open GitHub on Your Phone**:
-   - Open your repository in **Chrome / Browser** on your Android phone (or open the **GitHub mobile app**).
-   - Tap the **[Download `Sohail-Mobile-Zone.apk`](../../releases/latest/download/Sohail-Mobile-Zone.apk)** link above, OR go to **Releases** → tap **`Sohail-Mobile-Zone.apk`** under **Assets**.
-4. **Install**:
-   - Tap the downloaded `Sohail-Mobile-Zone.apk` file on your phone and tap **Install** (allow *"Install from browser"* if prompted).
+   - In Google AI Studio, click the **GitHub** icon in the top menu and push/sync this project to your GitHub repository.
+2. **Open Your GitHub Repository on Your Phone**:
+   - Open your GitHub repository in **Chrome / Browser** on your Android phone.
+   - Tap **[Click Here to Download `Sohail-Mobile-Zone.apk` Instantly](./Sohail-Mobile-Zone.apk?raw=true)** above (or tap the **`Sohail-Mobile-Zone.apk`** file in the repository file list and tap the **Download / Raw** button).
+3. **Install**:
+   - Open the downloaded **`Sohail-Mobile-Zone.apk`** file on your phone and tap **Install** (allow *"Install unknown apps"* from your browser if prompted).
+
+---
+
+### 💡 Tip: Direct APK Download inside Google AI Studio
+You can also download the APK directly from **Google AI Studio** at any time by clicking the **Settings (⚙️) / Export** menu in the top-right corner of AI Studio and selecting **Download APK**.
