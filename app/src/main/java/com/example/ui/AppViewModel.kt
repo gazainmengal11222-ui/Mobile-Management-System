@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -242,6 +243,7 @@ class AppViewModel : ViewModel() {
 
     private var appContext: Context? = null
     private var persistenceInitialized = false
+    private var lastScheduledWindowIsDark: Boolean? = null
 
     fun initPersistence(context: Context) {
         if (persistenceInitialized) return
@@ -250,6 +252,48 @@ class AppViewModel : ViewModel() {
         appContext = appCtx
         val loaded = LocalPersistenceManager.loadState(appCtx, _uiState.value)
         _uiState.value = loaded
+        if (loaded.settings.themeScheduleEnabled) {
+            evaluateThemeSchedule(forceApply = true)
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(15_000L)
+                evaluateThemeSchedule(forceApply = false)
+            }
+        }
+    }
+
+    fun evaluateThemeSchedule(forceApply: Boolean = false) {
+        val s = _uiState.value.settings
+        if (!s.themeScheduleEnabled) {
+            lastScheduledWindowIsDark = null
+            return
+        }
+        val cal = Calendar.getInstance()
+        val currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val darkStart = s.darkScheduleHour * 60 + s.darkScheduleMinute
+        val lightStart = s.lightScheduleHour * 60 + s.lightScheduleMinute
+
+        val shouldBeDark = when {
+            darkStart == lightStart -> true
+            darkStart < lightStart -> currentMinutes in darkStart until lightStart
+            else -> currentMinutes >= darkStart || currentMinutes < lightStart
+        }
+
+        if (forceApply || lastScheduledWindowIsDark == null || lastScheduledWindowIsDark != shouldBeDark) {
+            lastScheduledWindowIsDark = shouldBeDark
+            val modeLabel = if (shouldBeDark) "Dark" else "Light"
+            if (_uiState.value.isDarkTheme != shouldBeDark || _uiState.value.settings.themeMode != modeLabel) {
+                _uiState.update {
+                    it.copy(
+                        isDarkTheme = shouldBeDark,
+                        spinDegrees = if (it.isDarkTheme != shouldBeDark) it.spinDegrees + 360f else it.spinDegrees,
+                        settings = it.settings.copy(themeMode = modeLabel)
+                    )
+                }
+                saveCurrentState()
+            }
+        }
     }
 
     private fun saveCurrentState() {
@@ -331,6 +375,11 @@ class AppViewModel : ViewModel() {
 
     fun updateShopContactPhone(phone: String) {
         _uiState.update { it.copy(shopProfile = it.shopProfile.copy(contactPhone = phone)) }
+        saveCurrentState()
+    }
+
+    fun updateShopOwnerWhatsapp(whatsapp: String) {
+        _uiState.update { it.copy(shopProfile = it.shopProfile.copy(ownerWhatsapp = whatsapp)) }
         saveCurrentState()
     }
 
@@ -1085,7 +1134,40 @@ class AppViewModel : ViewModel() {
     }
 
     fun updateLogoUri(uri: String?) {
-        _uiState.update { it.copy(customLogoUri = uri) }
+        _uiState.update {
+            it.copy(
+                customLogoUri = uri,
+                settings = if (uri == null) {
+                    it.settings.copy(
+                        logoScale = 1f,
+                        logoOffsetX = 0f,
+                        logoOffsetY = 0f,
+                        logoFitToContainer = false
+                    )
+                } else {
+                    it.settings
+                }
+            )
+        }
+        saveCurrentState()
+    }
+
+    fun updateLogoTransform(
+        scale: Float = _uiState.value.settings.logoScale,
+        offsetX: Float = _uiState.value.settings.logoOffsetX,
+        offsetY: Float = _uiState.value.settings.logoOffsetY,
+        fitToContainer: Boolean = _uiState.value.settings.logoFitToContainer
+    ) {
+        _uiState.update {
+            it.copy(
+                settings = it.settings.copy(
+                    logoScale = scale.coerceIn(0.5f, 3.0f),
+                    logoOffsetX = offsetX.coerceIn(-120f, 120f),
+                    logoOffsetY = offsetY.coerceIn(-120f, 120f),
+                    logoFitToContainer = fitToContainer
+                )
+            )
+        }
         saveCurrentState()
     }
 

@@ -139,7 +139,16 @@ data class AppSettings(
     val defaultCountryCode: String = "+92",
     val hapticFeedbackEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
-    val githubRepoUrl: String = ""
+    val githubRepoUrl: String = "",
+    val themeScheduleEnabled: Boolean = false,
+    val darkScheduleHour: Int = 18,
+    val darkScheduleMinute: Int = 0,
+    val lightScheduleHour: Int = 6,
+    val lightScheduleMinute: Int = 0,
+    val logoScale: Float = 1f,
+    val logoOffsetX: Float = 0f,
+    val logoOffsetY: Float = 0f,
+    val logoFitToContainer: Boolean = false
 )
 
 data class CustomerRecord(
@@ -256,6 +265,7 @@ data class ShopProfile(
     val name: String = "Sohail Mobile Zone",
     val tag: String = "Box Pack & Used Mobile Seller",
     val contactPhone: String = "+92 300 0000000",
+    val ownerWhatsapp: String = "",
     val address: String = "Main Mobile Market",
     val currency: String = "PKR"
 ) {

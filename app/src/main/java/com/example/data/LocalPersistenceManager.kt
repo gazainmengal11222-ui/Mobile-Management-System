@@ -83,6 +83,7 @@ object LocalPersistenceManager {
                 put("name", state.shopProfile.name)
                 put("tag", state.shopProfile.tag)
                 put("contactPhone", state.shopProfile.contactPhone)
+                put("ownerWhatsapp", state.shopProfile.ownerWhatsapp)
                 put("address", state.shopProfile.address)
                 put("currency", state.shopProfile.currency)
             }
@@ -101,6 +102,15 @@ object LocalPersistenceManager {
                 put("hapticFeedbackEnabled", state.settings.hapticFeedbackEnabled)
                 put("notificationsEnabled", state.settings.notificationsEnabled)
                 put("githubRepoUrl", state.settings.githubRepoUrl)
+                put("themeScheduleEnabled", state.settings.themeScheduleEnabled)
+                put("darkScheduleHour", state.settings.darkScheduleHour)
+                put("darkScheduleMinute", state.settings.darkScheduleMinute)
+                put("lightScheduleHour", state.settings.lightScheduleHour)
+                put("lightScheduleMinute", state.settings.lightScheduleMinute)
+                put("logoScale", state.settings.logoScale.toDouble())
+                put("logoOffsetX", state.settings.logoOffsetX.toDouble())
+                put("logoOffsetY", state.settings.logoOffsetY.toDouble())
+                put("logoFitToContainer", state.settings.logoFitToContainer)
             }
             root.put("settings", st)
 
@@ -367,6 +377,7 @@ object LocalPersistenceManager {
                     name = spObj.optString("name", "Sohail Mobile Zone"),
                     tag = spObj.optString("tag", "Box Pack & Used Mobile Seller"),
                     contactPhone = spObj.optString("contactPhone", "+92 300 0000000"),
+                    ownerWhatsapp = spObj.optString("ownerWhatsapp", ""),
                     address = spObj.optString("address", "Main Mobile Market"),
                     currency = spObj.optString("currency", "PKR")
                 )
@@ -387,7 +398,16 @@ object LocalPersistenceManager {
                     defaultCountryCode = stObj.optString("defaultCountryCode", "+92"),
                     hapticFeedbackEnabled = stObj.optBoolean("hapticFeedbackEnabled", true),
                     notificationsEnabled = stObj.optBoolean("notificationsEnabled", true),
-                    githubRepoUrl = stObj.optString("githubRepoUrl", "")
+                    githubRepoUrl = stObj.optString("githubRepoUrl", ""),
+                    themeScheduleEnabled = stObj.optBoolean("themeScheduleEnabled", false),
+                    darkScheduleHour = stObj.optInt("darkScheduleHour", 18),
+                    darkScheduleMinute = stObj.optInt("darkScheduleMinute", 0),
+                    lightScheduleHour = stObj.optInt("lightScheduleHour", 6),
+                    lightScheduleMinute = stObj.optInt("lightScheduleMinute", 0),
+                    logoScale = stObj.optDouble("logoScale", 1.0).toFloat(),
+                    logoOffsetX = stObj.optDouble("logoOffsetX", 0.0).toFloat(),
+                    logoOffsetY = stObj.optDouble("logoOffsetY", 0.0).toFloat(),
+                    logoFitToContainer = stObj.optBoolean("logoFitToContainer", false)
                 )
             } else baseState.settings
 

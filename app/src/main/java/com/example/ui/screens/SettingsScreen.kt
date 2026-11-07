@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -45,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -87,6 +89,7 @@ fun SettingsScreen(
     val settings = uiState.settings
 
     var showChangePinDialog by remember { mutableStateOf(false) }
+    var showLogoAdjustmentDialog by remember { mutableStateOf(false) }
 
     val customLogoBitmap = remember(uiState.customLogoUri) {
         uiState.customLogoUri?.let { uriStr ->
@@ -251,32 +254,45 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    val logoScaleMode = if (settings.logoFitToContainer) ContentScale.Fit else ContentScale.Crop
                     Box(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .border(1.2.dp, colors.ac.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                             .clickable {
-                                logoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                showLogoAdjustmentDialog = true
+                            }
+                            .testTag("settings_logo_upload_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(16.dp))
+                                .graphicsLayer {
+                                    scaleX = settings.logoScale
+                                    scaleY = settings.logoScale
+                                    translationX = settings.logoOffsetX * 0.28f
+                                    translationY = settings.logoOffsetY * 0.28f
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (customLogoBitmap != null) {
+                                Image(
+                                    bitmap = customLogoBitmap,
+                                    contentDescription = "Shop Logo",
+                                    contentScale = logoScaleMode,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_shop_logo),
+                                    contentDescription = "Shop Logo",
+                                    contentScale = logoScaleMode,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            .testTag("settings_logo_upload_button")
-                    ) {
-                        if (customLogoBitmap != null) {
-                            Image(
-                                bitmap = customLogoBitmap,
-                                contentDescription = "Shop Logo",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_shop_logo),
-                                contentDescription = "Shop Logo",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
                         }
                     }
 
@@ -293,16 +309,6 @@ fun SettingsScreen(
                             color = colors.sub
                         )
                     }
-
-                    MiniButton(
-                        text = "Upload Logo",
-                        onClick = {
-                            logoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        height = 34.dp
-                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -355,6 +361,17 @@ fun SettingsScreen(
                             testTag = "settings_shop_address_input"
                         )
                     }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionHeader(text = "OWNER WHATSAPP NUMBER")
+                    GlassTextField(
+                        value = shopProfile.ownerWhatsapp,
+                        onValueChange = viewModel::updateShopOwnerWhatsapp,
+                        placeholder = "+92 300 0000000",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        testTag = "settings_owner_whatsapp_input"
+                    )
                 }
             }
         }
@@ -411,6 +428,110 @@ fun SettingsScreen(
                 }
 
                 SettingsToggleRow(
+                    title = "Auto Dark / Light Schedule",
+                    subtitle = "Automatically switch between Dark Mode and Light Mode at scheduled times",
+                    checked = settings.themeScheduleEnabled,
+                    onCheckedChange = { enabled ->
+                        viewModel.updateSettings { it.copy(themeScheduleEnabled = enabled) }
+                        if (enabled) {
+                            viewModel.evaluateThemeSchedule(forceApply = true)
+                        }
+                    },
+                    testTag = "settings_theme_schedule_switch"
+                )
+
+                if (settings.themeScheduleEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            SectionHeader(text = "DARK MODE STARTS")
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.kb)
+                                    .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        TimePickerDialog(
+                                            context,
+                                            { _, hourOfDay, minute ->
+                                                viewModel.updateSettings {
+                                                    it.copy(
+                                                        darkScheduleHour = hourOfDay,
+                                                        darkScheduleMinute = minute
+                                                    )
+                                                }
+                                                viewModel.evaluateThemeSchedule(forceApply = true)
+                                            },
+                                            settings.darkScheduleHour,
+                                            settings.darkScheduleMinute,
+                                            false
+                                        ).show()
+                                    }
+                                    .padding(horizontal = 12.dp)
+                                    .testTag("settings_dark_schedule_time_button"),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = formatScheduleTime(settings.darkScheduleHour, settings.darkScheduleMinute),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.txt
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            SectionHeader(text = "LIGHT MODE STARTS")
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.kb)
+                                    .border(1.dp, colors.kbd, RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        TimePickerDialog(
+                                            context,
+                                            { _, hourOfDay, minute ->
+                                                viewModel.updateSettings {
+                                                    it.copy(
+                                                        lightScheduleHour = hourOfDay,
+                                                        lightScheduleMinute = minute
+                                                    )
+                                                }
+                                                viewModel.evaluateThemeSchedule(forceApply = true)
+                                            },
+                                            settings.lightScheduleHour,
+                                            settings.lightScheduleMinute,
+                                            false
+                                        ).show()
+                                    }
+                                    .padding(horizontal = 12.dp)
+                                    .testTag("settings_light_schedule_time_button"),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = formatScheduleTime(settings.lightScheduleHour, settings.lightScheduleMinute),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.txt
+                                )
+                            }
+                        }
+                    }
+                }
+
+                SettingsToggleRow(
                     title = "UI Animation Toggle",
                     subtitle = "Smooth transitions, dock springs, and tap feedback",
                     checked = uiState.animationsEnabled,
@@ -437,7 +558,7 @@ fun SettingsScreen(
 
                 SettingsToggleRow(
                     title = "App Lock / PIN Lock",
-                    subtitle = "Require PIN (${"*".repeat(settings.pinCode.length)}) to unlock Sohail Mobile Zone",
+                    subtitle = "Require PIN (${"*".repeat(settings.pinCode.length)}) to unlock",
                     checked = settings.pinLockEnabled,
                     onCheckedChange = { enabled ->
                         viewModel.updateSettings { it.copy(pinLockEnabled = enabled) }
@@ -492,6 +613,19 @@ fun SettingsScreen(
         }
     }
 
+    if (showLogoAdjustmentDialog) {
+        LogoAdjustmentDialog(
+            uiState = uiState,
+            viewModel = viewModel,
+            onDismiss = { showLogoAdjustmentDialog = false },
+            onUploadClick = {
+                logoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            }
+        )
+    }
+
     if (showChangePinDialog) {
         ChangePinDialog(
             currentPin = settings.pinCode,
@@ -503,6 +637,16 @@ fun SettingsScreen(
             }
         )
     }
+}
+
+private fun formatScheduleTime(hour24: Int, minute: Int): String {
+    val amPm = if (hour24 >= 12) "PM" else "AM"
+    val hour12 = when {
+        hour24 == 0 -> 12
+        hour24 > 12 -> hour24 - 12
+        else -> hour24
+    }
+    return String.format(Locale.US, "%02d:%02d %s", hour12, minute, amPm)
 }
 
 @Composable

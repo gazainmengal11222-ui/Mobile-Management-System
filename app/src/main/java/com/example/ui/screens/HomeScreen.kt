@@ -24,6 +24,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -146,12 +148,6 @@ fun HomeScreen(
 
     // Logo Zoom State & Modal Controls
     var showLogoZoomDialog by remember { mutableStateOf(false) }
-    var userZoomFactor by remember { mutableFloatStateOf(1f) }
-    val animatedModalZoom by animateFloatAsState(
-        targetValue = userZoomFactor,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "modalZoom"
-    )
 
     val context = LocalContext.current
     val customLogoBitmap = remember(uiState.customLogoUri) {
@@ -221,30 +217,43 @@ fun HomeScreen(
                             shape = RoundedCornerShape(14.dp)
                         )
                         .clickable {
-                            userZoomFactor = 1f
                             showLogoZoomDialog = true
                         }
                         .testTag("shop_logo_button"),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (customLogoBitmap != null) {
-                        Image(
-                            bitmap = customLogoBitmap,
-                            contentDescription = "Sohail Mobile Zone logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp))
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_shop_logo),
-                            contentDescription = "Sohail Mobile Zone logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp))
-                        )
+                    val logoScaleMode = if (uiState.settings.logoFitToContainer) ContentScale.Fit else ContentScale.Crop
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .graphicsLayer {
+                                scaleX = uiState.settings.logoScale
+                                scaleY = uiState.settings.logoScale
+                                translationX = uiState.settings.logoOffsetX * 0.24f
+                                translationY = uiState.settings.logoOffsetY * 0.24f
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (customLogoBitmap != null) {
+                            Image(
+                                bitmap = customLogoBitmap,
+                                contentDescription = "Sohail Mobile Zone logo",
+                                contentScale = logoScaleMode,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_shop_logo),
+                                contentDescription = "Sohail Mobile Zone logo",
+                                contentScale = logoScaleMode,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                        }
                     }
 
                     // Glass top specular sheen
@@ -487,15 +496,10 @@ fun HomeScreen(
                             )
                         }
 
-                        // BOUGHT (clickable to view bought mobiles in Stock)
+                        // BOUGHT (non-interactive dashboard statistic)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    viewModel.updateStockFilter("All")
-                                    viewModel.navigateTo(AppScreen.STOCK)
-                                }
                                 .padding(vertical = 2.dp)
                         ) {
                             Text(
@@ -522,15 +526,10 @@ fun HomeScreen(
                             )
                         }
 
-                        // STOCK VALUE (clickable to view bought mobiles in Stock)
+                        // STOCK VALUE (non-interactive dashboard statistic)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    viewModel.updateStockFilter("All")
-                                    viewModel.navigateTo(AppScreen.STOCK)
-                                }
                                 .padding(vertical = 2.dp)
                         ) {
                             Text(
@@ -998,183 +997,309 @@ fun HomeScreen(
             }
         }
 
-        // Glassmorphic Logo Zoom Dialog
+        // Glassmorphic Logo Adjustment & Management Dialog
         if (showLogoZoomDialog) {
-            Dialog(onDismissRequest = { showLogoZoomDialog = false }) {
-                GlassCard(
-                    cornerRadius = 28.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
+            LogoAdjustmentDialog(
+                uiState = uiState,
+                viewModel = viewModel,
+                onDismiss = { showLogoZoomDialog = false },
+                onUploadClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun LogoAdjustmentDialog(
+    uiState: AppUiState,
+    viewModel: AppViewModel,
+    onDismiss: () -> Unit,
+    onUploadClick: () -> Unit
+) {
+    val colors = SohailTheme.colors
+    val context = LocalContext.current
+    val customLogoBitmap = remember(uiState.customLogoUri) {
+        uiState.customLogoUri?.let { uriStr ->
+            try {
+                val uri = Uri.parse(uriStr)
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    var scale by remember(uiState.settings.logoScale) { mutableFloatStateOf(uiState.settings.logoScale) }
+    var offsetX by remember(uiState.settings.logoOffsetX) { mutableFloatStateOf(uiState.settings.logoOffsetX) }
+    var offsetY by remember(uiState.settings.logoOffsetY) { mutableFloatStateOf(uiState.settings.logoOffsetY) }
+    var fitToContainer by remember(uiState.settings.logoFitToContainer) { mutableStateOf(uiState.settings.logoFitToContainer) }
+
+    val animatedScale by animateFloatAsState(
+        targetValue = scale,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "logoModalScale"
+    )
+
+    Dialog(onDismissRequest = onDismiss) {
+        GlassCard(
+            cornerRadius = 28.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        // Header
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "SHOP LOGO",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 0.12.sp,
-                                    color = colors.sub,
-                                    fontFamily = InterFontFamily
-                                )
-                                Text(
-                                    text = uiState.shopProfile.name,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.txt,
-                                    fontFamily = InterFontFamily
-                                )
-                            }
-                            SwitchCircleButton(
-                                onClick = { showLogoZoomDialog = false },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Canvas(modifier = Modifier.size(14.dp)) {
-                                    val strokeW = 2.dp.toPx()
-                                    drawLine(colors.txt, Offset(2f, 2f), Offset(size.width - 2f, size.height - 2f), strokeW, androidx.compose.ui.graphics.StrokeCap.Round)
-                                    drawLine(colors.txt, Offset(size.width - 2f, 2f), Offset(2f, size.height - 2f), strokeW, androidx.compose.ui.graphics.StrokeCap.Round)
-                                }
-                            }
-                        }
-
-                        // Logo container with glass frame and animated zoom
-                        Box(
-                            modifier = Modifier
-                                .size(200.dp)
-                                .shadow(
-                                    elevation = 14.dp,
-                                    shape = RoundedCornerShape(26.dp),
-                                    ambientColor = Color(0x66FFAA00),
-                                    spotColor = Color(0x66FFAA00)
-                                )
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(
-                                    Brush.linearGradient(listOf(colors.gA, colors.gB))
-                                )
-                                .border(
-                                    width = 1.8.dp,
-                                    brush = Brush.linearGradient(
-                                        listOf(Color(0xFFF5A623), colors.bd)
-                                    ),
-                                    shape = RoundedCornerShape(26.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        scaleX = animatedModalZoom
-                                        scaleY = animatedModalZoom
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (customLogoBitmap != null) {
-                                    Image(
-                                        bitmap = customLogoBitmap,
-                                        contentDescription = "Shop Logo Preview",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(176.dp)
-                                            .clip(RoundedCornerShape(20.dp))
-                                    )
-                                } else {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.ic_shop_logo),
-                                        contentDescription = "Shop Logo Preview",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(176.dp)
-                                            .clip(RoundedCornerShape(20.dp))
-                                    )
-                                }
-                            }
-
-                            // Glass sheen
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(90.dp)
-                                    .align(Alignment.TopCenter)
-                                    .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                Color.White.copy(alpha = if (uiState.isDarkTheme) 0.16f else 0.32f),
-                                                Color.Transparent
-                                            )
-                                        )
-                                    )
-                            )
-                        }
-
-                        // Current Zoom Level Indicator
+                    Column {
                         Text(
-                            text = "Zoom: ${String.format(java.util.Locale.US, "%.1fx", userZoomFactor)}",
-                            fontSize = 12.sp,
+                            text = "SHOP LOGO",
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.12.sp,
                             color = colors.sub,
                             fontFamily = InterFontFamily
                         )
+                        Text(
+                            text = uiState.shopProfile.name,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.txt,
+                            fontFamily = InterFontFamily
+                        )
+                    }
+                    SwitchCircleButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Canvas(modifier = Modifier.size(14.dp)) {
+                            val strokeW = 2.dp.toPx()
+                            drawLine(colors.txt, Offset(2f, 2f), Offset(size.width - 2f, size.height - 2f), strokeW, androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawLine(colors.txt, Offset(size.width - 2f, 2f), Offset(2f, size.height - 2f), strokeW, androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                    }
+                }
 
-                        // Zoom Controls: Zoom Out (-) | Reset (1.0x) | Zoom In (+)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            GlassActionButton(
-                                text = "Zoom -",
-                                showChevron = false,
-                                height = 44.dp,
-                                onClick = {
-                                    userZoomFactor = (userZoomFactor - 0.25f).coerceAtLeast(0.75f)
-                                },
-                                modifier = Modifier.weight(1f)
+                // Logo container with pinch-to-zoom & drag-to-reposition gestures
+                Box(
+                    modifier = Modifier
+                        .size(196.dp)
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = RoundedCornerShape(26.dp),
+                            ambientColor = Color(0x66FFAA00),
+                            spotColor = Color(0x66FFAA00)
+                        )
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.linearGradient(listOf(colors.gA, colors.gB))
+                        )
+                        .border(
+                            width = 1.8.dp,
+                            brush = Brush.linearGradient(
+                                listOf(Color(0xFFF5A623), colors.bd)
+                            ),
+                            shape = RoundedCornerShape(26.dp)
+                        )
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val newScale = (scale * zoom).coerceIn(0.5f, 3.0f)
+                                val newOffsetX = (offsetX + pan.x).coerceIn(-100f, 100f)
+                                val newOffsetY = (offsetY + pan.y).coerceIn(-100f, 100f)
+                                scale = newScale
+                                offsetX = newOffsetX
+                                offsetY = newOffsetY
+                                viewModel.updateLogoTransform(
+                                    scale = newScale,
+                                    offsetX = newOffsetX,
+                                    offsetY = newOffsetY,
+                                    fitToContainer = fitToContainer
+                                )
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val contentScale = if (fitToContainer) ContentScale.Fit else ContentScale.Crop
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(26.dp))
+                            .graphicsLayer {
+                                scaleX = animatedScale
+                                scaleY = animatedScale
+                                translationX = offsetX
+                                translationY = offsetY
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (customLogoBitmap != null) {
+                            Image(
+                                bitmap = customLogoBitmap,
+                                contentDescription = "Shop Logo Preview",
+                                contentScale = contentScale,
+                                modifier = Modifier
+                                    .size(176.dp)
+                                    .clip(RoundedCornerShape(20.dp))
                             )
-                            GlassActionButton(
-                                text = "1.0x",
-                                showChevron = false,
-                                height = 44.dp,
-                                onClick = {
-                                    userZoomFactor = 1.0f
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            GlassActionButton(
-                                text = "Zoom +",
-                                showChevron = false,
-                                height = 44.dp,
-                                onClick = {
-                                    userZoomFactor = (userZoomFactor + 0.25f).coerceAtMost(2.5f)
-                                },
-                                modifier = Modifier.weight(1f)
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_shop_logo),
+                                contentDescription = "Shop Logo Preview",
+                                contentScale = contentScale,
+                                modifier = Modifier
+                                    .size(176.dp)
+                                    .clip(RoundedCornerShape(20.dp))
                             )
                         }
+                    }
 
-                        // Action: Change / Upload Logo
-                        PrimaryButton(
-                            text = "Upload / Change Logo",
-                            showChevron = false,
-                            height = 46.dp,
-                            onClick = {
-                                photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    // Glass sheen
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(80.dp)
+                            .align(Alignment.TopCenter)
+                            .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (uiState.isDarkTheme) 0.16f else 0.32f),
+                                        Color.Transparent
+                                    )
                                 )
-                            },
+                            )
+                    )
+                }
+
+                // Current Zoom & Gesture Hint
+                Text(
+                    text = "Zoom: ${String.format(java.util.Locale.US, "%.2fx", scale)} · Pinch to resize, drag to reposition",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.sub,
+                    fontFamily = InterFontFamily
+                )
+
+                // Row 1: Zoom Out (-) | Reset Size | Zoom In (+)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassActionButton(
+                        text = "Zoom -",
+                        showChevron = false,
+                        height = 40.dp,
+                        fontSize = 11.5.sp,
+                        onClick = {
+                            val next = (scale - 0.15f).coerceAtLeast(0.5f)
+                            scale = next
+                            viewModel.updateLogoTransform(scale = next, offsetX = offsetX, offsetY = offsetY, fitToContainer = fitToContainer)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassActionButton(
+                        text = "Reset Size",
+                        showChevron = false,
+                        height = 40.dp,
+                        fontSize = 11.5.sp,
+                        onClick = {
+                            scale = 1.0f
+                            viewModel.updateLogoTransform(scale = 1.0f, offsetX = offsetX, offsetY = offsetY, fitToContainer = fitToContainer)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassActionButton(
+                        text = "Zoom +",
+                        showChevron = false,
+                        height = 40.dp,
+                        fontSize = 11.5.sp,
+                        onClick = {
+                            val next = (scale + 0.15f).coerceAtMost(3.0f)
+                            scale = next
+                            viewModel.updateLogoTransform(scale = next, offsetX = offsetX, offsetY = offsetY, fitToContainer = fitToContainer)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Row 2: Reposition Logo (Center) | Fit to Container
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassActionButton(
+                        text = "Reposition Logo",
+                        showChevron = false,
+                        height = 40.dp,
+                        fontSize = 11.5.sp,
+                        onClick = {
+                            offsetX = 0f
+                            offsetY = 0f
+                            viewModel.updateLogoTransform(scale = scale, offsetX = 0f, offsetY = 0f, fitToContainer = fitToContainer)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassActionButton(
+                        text = if (fitToContainer) "Fit: ON" else "Fit to Container",
+                        showChevron = false,
+                        height = 40.dp,
+                        fontSize = 11.5.sp,
+                        onClick = {
+                            val nextFit = !fitToContainer
+                            fitToContainer = nextFit
+                            scale = 1.0f
+                            offsetX = 0f
+                            offsetY = 0f
+                            viewModel.updateLogoTransform(scale = 1.0f, offsetX = 0f, offsetY = 0f, fitToContainer = nextFit)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Action: Upload / Replace Logo + Remove Logo
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        PrimaryButton(
+                            text = if (uiState.customLogoUri != null) "Replace Logo" else "Upload Logo",
+                            showChevron = false,
+                            height = 44.dp,
+                            onClick = onUploadClick,
                             gradientColors = listOf(Color(0xFFF5A623), Color(0xFFD97706)),
                             shadowColor = Color(0x66F5A623)
+                        )
+                    }
+                    if (uiState.customLogoUri != null) {
+                        GlassActionButton(
+                            text = "Remove Logo",
+                            showChevron = false,
+                            height = 44.dp,
+                            fontSize = 12.sp,
+                            onClick = {
+                                scale = 1.0f
+                                offsetX = 0f
+                                offsetY = 0f
+                                fitToContainer = false
+                                viewModel.updateLogoUri(null)
+                            },
+                            modifier = Modifier.weight(0.85f)
                         )
                     }
                 }
@@ -1182,3 +1307,4 @@ fun HomeScreen(
         }
     }
 }
+

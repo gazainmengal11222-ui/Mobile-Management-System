@@ -1218,21 +1218,7 @@ fun BuyScreen(
                         }
                     }
 
-                    if (f.customTerms.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .border(1.dp, colors.kbd, RoundedCornerShape(16.dp))
-                                .padding(horizontal = 12.dp, vertical = 11.dp)
-                        ) {
-                            Text(
-                                text = "No custom warranty terms added yet. Tap + Custom Terms to add your own.",
-                                fontSize = 11.5.sp,
-                                color = colors.sub
-                            )
-                        }
-                    } else {
+                    if (f.customTerms.isNotEmpty()) {
                         f.customTerms.forEachIndexed { idx, term ->
                             val isChecked = f.checkedCustomTerms.contains(term)
                             Row(
@@ -1271,20 +1257,9 @@ fun BuyScreen(
                         }
                     }
 
-                    // Additional Warranty Note
+                    // Unified Notes Field
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FormCaption(text = "ADDITIONAL WARRANTY NOTE")
-                        GlassTextField(
-                            value = f.wnote,
-                            onValueChange = { viewModel.updateBuyWnote(it) },
-                            placeholder = "",
-                            testTag = "input_warranty_notes"
-                        )
-                    }
-
-                    // Purchase Remarks / Internal Notes
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FormCaption(text = "PURCHASE REMARKS / INTERNAL NOTES")
+                        FormCaption(text = "NOTES")
                         GlassTextField(
                             value = f.prem,
                             onValueChange = { viewModel.updateBuyPrem(it) },
@@ -1306,7 +1281,7 @@ fun BuyScreen(
                     SectionHeader(
                         number = "4",
                         title = "PRICING",
-                        subtitle = "Purchase price",
+                        subtitle = "",
                         icon = {
                             Canvas(modifier = Modifier.size(18.dp)) {
                                 val s = size.width / 24f

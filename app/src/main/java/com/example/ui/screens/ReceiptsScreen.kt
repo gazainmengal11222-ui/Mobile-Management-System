@@ -734,8 +734,15 @@ fun ReceiptDetailModal(
                         color = Color(0xFF475569),
                         textAlign = TextAlign.Center
                     )
+                    val contactLine = buildString {
+                        append("Tel: ${shopProfile.contactPhone}")
+                        if (shopProfile.ownerWhatsapp.isNotBlank()) {
+                            append("  |  WA: ${shopProfile.ownerWhatsapp}")
+                        }
+                        append("  |  ${shopProfile.address}")
+                    }
                     Text(
-                        text = "Tel: ${shopProfile.contactPhone}  |  ${shopProfile.address}",
+                        text = contactLine,
                         fontSize = 10.5.sp,
                         color = Color(0xFF64748B),
                         textAlign = TextAlign.Center
@@ -1123,6 +1130,9 @@ private fun buildReceiptShareText(receipt: ReceiptRecord, shop: ShopProfile): St
         appendLine("   *${shop.name.uppercase()}*")
         appendLine("   ${shop.tagline}")
         appendLine("   Tel: ${shop.contactPhone}")
+        if (shop.ownerWhatsapp.isNotBlank()) {
+            appendLine("   WhatsApp: ${shop.ownerWhatsapp}")
+        }
         appendLine("   ${shop.address}")
         appendLine("================================")
         appendLine("*${if (receipt.type == ReceiptType.SALE) "SALES RECEIPT" else "PURCHASE RECEIPT"}*")
@@ -1240,7 +1250,12 @@ private fun drawReceiptOnPdfCanvas(
     y += 15f
     canvas.drawText(shop.tagline, centerX, y, subPaint)
     y += 13f
-    canvas.drawText("Tel: ${shop.contactPhone} | ${shop.address}", centerX, y, subPaint)
+    val pdfContactLine = if (shop.ownerWhatsapp.isNotBlank()) {
+        "Tel: ${shop.contactPhone} | WA: ${shop.ownerWhatsapp} | ${shop.address}"
+    } else {
+        "Tel: ${shop.contactPhone} | ${shop.address}"
+    }
+    canvas.drawText(pdfContactLine, centerX, y, subPaint)
     y += 14f
 
     canvas.drawLine(leftX, y, rightX, y, dashPaint)
