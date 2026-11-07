@@ -176,32 +176,28 @@ fun StaggeredEntranceBox(
 ) {
     var entered by remember { mutableStateOf(!enabled) }
     LaunchedEffect(enabled) {
-        if (enabled) {
-            delay(index * 55L)
+        if (enabled && !entered) {
+            delay((index.coerceAtMost(4)) * 22L)
             entered = true
         } else {
             entered = true
         }
     }
-    val alpha by animateFloatAsState(
+    val alphaState = animateFloatAsState(
         targetValue = if (entered) 1f else 0f,
-        animationSpec = if (enabled) tween(durationMillis = 320, easing = FastOutSlowInEasing) else tween(0),
+        animationSpec = if (enabled) tween(durationMillis = 180, easing = FastOutSlowInEasing) else tween(0),
         label = "staggerAlpha_$index"
     )
-    val offsetY by animateFloatAsState(
-        targetValue = if (entered) 0f else 36f,
-        animationSpec = if (enabled) {
-            spring(dampingRatio = 0.76f, stiffness = 360f)
-        } else {
-            tween(0)
-        },
+    val offsetYState = animateFloatAsState(
+        targetValue = if (entered) 0f else 16f,
+        animationSpec = if (enabled) tween(durationMillis = 200, easing = FastOutSlowInEasing) else tween(0),
         label = "staggerOffsetY_$index"
     )
 
     Box(
         modifier = modifier.graphicsLayer {
-            this.alpha = alpha
-            this.translationY = offsetY
+            this.alpha = alphaState.value
+            this.translationY = offsetYState.value
         },
         content = content
     )
@@ -279,101 +275,33 @@ fun AmbientOrbs(
     modifier: Modifier = Modifier
 ) {
     val colors = SohailTheme.colors
-    val infiniteTransition = rememberInfiniteTransition(label = "ambientOrbsTransition")
-
-    val drift1X by infiniteTransition.animateFloat(
-        initialValue = -24f,
-        targetValue = 32f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb1DriftX"
-    )
-    val drift1Y by infiniteTransition.animateFloat(
-        initialValue = -28f,
-        targetValue = 28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb1DriftY"
-    )
-    val breathe1 by infiniteTransition.animateFloat(
-        initialValue = 0.90f,
-        targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb1Breathe"
-    )
-
-    val drift2X by infiniteTransition.animateFloat(
-        initialValue = 24f,
-        targetValue = -34f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb2DriftX"
-    )
-    val drift2Y by infiniteTransition.animateFloat(
-        initialValue = 30f,
-        targetValue = -26f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb2DriftY"
-    )
-    val breathe2 by infiniteTransition.animateFloat(
-        initialValue = 1.08f,
-        targetValue = 0.88f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb2Breathe"
-    )
-
-    val drift3X by infiniteTransition.animateFloat(
-        initialValue = -28f,
-        targetValue = 28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb3DriftX"
-    )
-    val drift3Y by infiniteTransition.animateFloat(
-        initialValue = -22f,
-        targetValue = 24f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5300, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb3DriftY"
-    )
+    val driftState = if (animationsEnabled) {
+        val infiniteTransition = rememberInfiniteTransition(label = "ambientOrbsTransition")
+        infiniteTransition.animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 7000, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "orbDrift"
+        )
+    } else {
+        null
+    }
 
     Canvas(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val d = driftState?.value ?: 0f
+                translationX = d * 14f
+                translationY = d * 10f
+            }
     ) {
         val w = size.width
-        val ox1 = if (animationsEnabled) drift1X.dp.toPx() else 0f
-        val oy1 = if (animationsEnabled) drift1Y.dp.toPx() else 0f
-        val s1 = if (animationsEnabled) breathe1 else 1f
-
-        val ox2 = if (animationsEnabled) drift2X.dp.toPx() else 0f
-        val oy2 = if (animationsEnabled) drift2Y.dp.toPx() else 0f
-        val s2 = if (animationsEnabled) breathe2 else 1f
-
-        val ox3 = if (animationsEnabled) drift3X.dp.toPx() else 0f
-        val oy3 = if (animationsEnabled) drift3Y.dp.toPx() else 0f
-
-        // Orb 1: Middle-Left Soft Ambient Glow
-        val orb1Center = Offset(-20.dp.toPx() + ox1, 360.dp.toPx() + oy1)
-        val orb1Radius = (180.dp.toPx() * s1).coerceAtLeast(10f)
+        val orb1Center = Offset(-20.dp.toPx(), 360.dp.toPx())
+        val orb1Radius = 180.dp.toPx()
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -388,9 +316,8 @@ fun AmbientOrbs(
             center = orb1Center
         )
 
-        // Orb 2: Middle-Right Soft Ambient Accent
-        val orb2Center = Offset(w + 30.dp.toPx() + ox2, 530.dp.toPx() + oy2)
-        val orb2Radius = (170.dp.toPx() * s2).coerceAtLeast(10f)
+        val orb2Center = Offset(w + 30.dp.toPx(), 530.dp.toPx())
+        val orb2Radius = 170.dp.toPx()
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -405,9 +332,8 @@ fun AmbientOrbs(
             center = orb2Center
         )
 
-        // Orb 3: Lower-Center Ambient Glow
-        val orb3Center = Offset(w * 0.45f + ox3, 690.dp.toPx() + oy3)
-        val orb3Radius = (160.dp.toPx() * s1).coerceAtLeast(10f)
+        val orb3Center = Offset(w * 0.45f, 690.dp.toPx())
+        val orb3Radius = 160.dp.toPx()
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -800,38 +726,20 @@ fun PrimaryButton(
     val buttonShadow = shadowColor ?: colors.prs
 
     val shouldPulse = enableAnimation && softPulse
-    val infiniteTransition = rememberInfiniteTransition(label = "primaryButtonPulse")
-    val animatedPulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (shouldPulse) 1.018f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseScale"
-    )
-    val animatedAuraAlpha by infiniteTransition.animateFloat(
-        initialValue = if (shouldPulse) 0.18f else 0f,
-        targetValue = if (shouldPulse) 0.56f else 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "auraAlpha"
-    )
-    val shimmerProgress by infiniteTransition.animateFloat(
-        initialValue = -0.45f,
-        targetValue = if (shouldPulse) 1.45f else -0.45f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmerSweep"
-    )
-
-    val pulseScale = if (shouldPulse) animatedPulseScale else 1f
-    val auraAlpha = if (shouldPulse) animatedAuraAlpha else 0f
-    val shimmerAlpha = if (shouldPulse) 0.75f else 0.4f
+    val pulseScaleState = if (shouldPulse) {
+        val infiniteTransition = rememberInfiniteTransition(label = "primaryButtonPulse")
+        infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.014f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulseScale"
+        )
+    } else {
+        null
+    }
 
     Box(
         modifier = modifier
@@ -840,45 +748,17 @@ fun PrimaryButton(
             .height(height),
         contentAlignment = Alignment.Center
     ) {
-        if (shouldPulse) {
-            // Soft pulsating aura / ambient glow ring behind the button
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        scaleX = pulseScale * 1.035f
-                        scaleY = pulseScale * 1.08f
-                        this.alpha = auraAlpha
-                    }
-                    .shadow(
-                        elevation = 16.dp,
-                        shape = RoundedCornerShape(22.dp),
-                        ambientColor = buttonShadow,
-                        spotColor = buttonGradient.first()
-                    )
-                    .border(
-                        width = 1.5.dp,
-                        brush = Brush.linearGradient(
-                            listOf(
-                                buttonGradient.first().copy(alpha = (auraAlpha * 0.85f).coerceIn(0f, 1f)),
-                                buttonGradient.last().copy(alpha = (auraAlpha * 0.45f).coerceIn(0f, 1f))
-                            )
-                        ),
-                        shape = RoundedCornerShape(22.dp)
-                    )
-            )
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val s = scale.value * pulseScale
+                    val pScale = pulseScaleState?.value ?: 1f
+                    val s = scale.value * pScale
                     scaleX = s
                     scaleY = s
                 }
                 .shadow(
-                    elevation = if (shouldPulse) 12.dp else 10.dp,
+                    elevation = if (shouldPulse) 10.dp else 8.dp,
                     shape = RoundedCornerShape(20.dp),
                     ambientColor = buttonShadow,
                     spotColor = buttonShadow
@@ -898,7 +778,7 @@ fun PrimaryButton(
                     detectTapGestures(
                         onPress = {
                             if (enableAnimation) {
-                                scope.launch { scale.animateTo(0.94f, spring(stiffness = Spring.StiffnessMedium)) }
+                                scope.launch { scale.animateTo(0.95f, spring(stiffness = Spring.StiffnessMedium)) }
                             }
                             tryAwaitRelease()
                             if (enableAnimation) {
@@ -909,7 +789,7 @@ fun PrimaryButton(
                     )
                 }
         ) {
-            // Subtle glass top-sheen + diagonal specular shimmer sweep
+            // Subtle glass top-sheen
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -918,32 +798,12 @@ fun PrimaryButton(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = if (shouldPulse) 0.22f * shimmerAlpha else 0.12f),
+                                Color.White.copy(alpha = if (shouldPulse) 0.18f else 0.12f),
                                 Color.Transparent
                             )
                         )
                     )
             )
-
-            if (shouldPulse) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val sweepCenter = w * shimmerProgress
-                    val bandWidth = w * 0.36f
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.24f),
-                                Color.Transparent
-                            ),
-                            start = Offset(sweepCenter - bandWidth, 0f),
-                            end = Offset(sweepCenter + bandWidth, h)
-                        )
-                    )
-                }
-            }
 
             Row(
                 modifier = Modifier

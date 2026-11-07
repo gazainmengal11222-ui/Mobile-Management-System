@@ -145,23 +145,10 @@ class MainActivity : ComponentActivity() {
                                     AnimatedContent(
                                         targetState = uiState.currentScreen,
                                         transitionSpec = {
-                                            (fadeIn(animationSpec = tween(210, easing = FastOutSlowInEasing)) +
-                                                scaleIn(
-                                                    initialScale = 0.965f,
-                                                    animationSpec = spring(
-                                                        dampingRatio = 0.82f,
-                                                        stiffness = 520f
-                                                    )
-                                                ) +
-                                                slideInVertically(
-                                                    animationSpec = spring(
-                                                        dampingRatio = 0.82f,
-                                                        stiffness = 520f
-                                                    )
-                                                ) { it / 18 }
-                                                ).togetherWith(
-                                                fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing))
-                                            )
+                                            fadeIn(animationSpec = tween(140, easing = FastOutSlowInEasing))
+                                                .togetherWith(
+                                                    fadeOut(animationSpec = tween(100, easing = FastOutSlowInEasing))
+                                                )
                                         },
                                         label = "screen_transition",
                                         modifier = Modifier.fillMaxSize()
@@ -169,16 +156,7 @@ class MainActivity : ComponentActivity() {
                                         ScreenContent(screen = screen, viewModel = viewModel)
                                     }
                                 } else {
-                                    AnimatedContent(
-                                        targetState = uiState.currentScreen,
-                                        transitionSpec = {
-                                            EnterTransition.None.togetherWith(ExitTransition.None)
-                                        },
-                                        label = "screen_transition_noanim",
-                                        modifier = Modifier.fillMaxSize()
-                                    ) { screen ->
-                                        ScreenContent(screen = screen, viewModel = viewModel)
-                                    }
+                                    ScreenContent(screen = uiState.currentScreen, viewModel = viewModel)
                                 }
 
                                 FloatingBottomDock(
