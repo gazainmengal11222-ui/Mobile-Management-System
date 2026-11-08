@@ -113,17 +113,13 @@ fun SearchScreen(
     val qLower = query.lowercase()
     val qDigits = query.filter { it.isDigit() }
 
-    val statusFilters = listOf("All", "Purchased", "Sold")
-    val fieldFilters = listOf("All", "IMEI", "Name", "Number")
-
     val allEntries = buildList {
-        // 1. Purchased / In-Stock mobiles
-        if (uiState.globalSearchStatusFilter == "All" || uiState.globalSearchStatusFilter == "Purchased") {
+        if (qLower.isNotEmpty()) {
             uiState.stockItems.forEach { item ->
                 val matchResult = evaluateMobileMatch(
                     qLower = qLower,
                     qDigits = qDigits,
-                    fieldFilter = uiState.globalSearchFieldFilter,
+                    fieldFilter = "All",
                     model = item.model,
                     imei = item.imei,
                     imei2 = item.imei2,
@@ -159,56 +155,6 @@ fun SearchScreen(
                             isExactMatch = matchResult.isExact,
                             matchedByLabel = matchResult.matchedBy,
                             originalStockItem = item
-                        )
-                    )
-                }
-            }
-        }
-
-        // 2. Sold mobiles
-        if (uiState.globalSearchStatusFilter == "All" || uiState.globalSearchStatusFilter == "Sold") {
-            uiState.soldItems.forEach { sold ->
-                val matchResult = evaluateMobileMatch(
-                    qLower = qLower,
-                    qDigits = qDigits,
-                    fieldFilter = uiState.globalSearchFieldFilter,
-                    model = sold.model,
-                    imei = sold.imei,
-                    imei2 = sold.imei2,
-                    sellerName = sold.sellerName,
-                    sellerPhone = sold.sellerPhone,
-                    sellerWa = sold.sellerWa,
-                    sellerCnic = sold.sellerCnic,
-                    customerName = sold.customerName,
-                    customerPhone = sold.customerPhone
-                )
-                if (matchResult.matches) {
-                    add(
-                        UnifiedMobileSearchEntry(
-                            uniqueKey = "sold_${sold.id}",
-                            isSold = true,
-                            model = sold.model,
-                            imei = sold.imei,
-                            imei2 = sold.imei2,
-                            specs = sold.specsSummary,
-                            sim = sold.sim,
-                            statusColorHex = sold.statusColorHex,
-                            purchasePrice = sold.purchasePrice,
-                            salePrice = sold.salePrice,
-                            profit = sold.profit,
-                            paymentMethod = sold.paymentMethod,
-                            sellerName = sold.sellerName,
-                            sellerPhone = sold.sellerPhone,
-                            sellerWa = sold.sellerWa,
-                            sellerCnic = sold.sellerCnic,
-                            customerName = sold.customerName,
-                            customerPhone = sold.customerPhone,
-                            phonePhotoUris = sold.phonePhotoUris,
-                            isExactMatch = matchResult.isExact,
-                            matchedByLabel = matchResult.matchedBy,
-                            originalStockItem = null,
-                            originalSoldItem = sold,
-                            originalSoldId = sold.id
                         )
                     )
                 }
@@ -257,21 +203,14 @@ fun SearchScreen(
                         testTag = "search_back_button"
                     )
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Search Mobile",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.txt,
-                            lineHeight = 24.sp
-                        )
-                        Text(
-                            text = "Find sold or purchased mobile by IMEI, name, or number",
-                            fontSize = 11.sp,
-                            color = colors.sub,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
+                    Text(
+                        text = "Search Mobile",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.txt,
+                        lineHeight = 24.sp,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 // Search Box with Clear Affordance
@@ -295,61 +234,17 @@ fun SearchScreen(
                         )
                     }
                 }
-
-                // Filter Chips Row 1: Search By Field (All / IMEI / Name / Number)
-                SlidingFilterChipRow(
-                    options = fieldFilters,
-                    selectedOption = uiState.globalSearchFieldFilter,
-                    onOptionSelected = onFieldFilterSelect,
-                    testTagProvider = { field -> "search_field_chip_${field.lowercase()}" },
-                    showCheckmark = false,
-                    enableAnimation = uiState.animationsEnabled,
-                    leadingContent = {
-                        SectionHeader(
-                            text = "BY:",
-                            modifier = Modifier.padding(end = 2.dp)
-                        )
-                    }
-                )
-
-                // Filter Chips Row 2: Mobile Status (All / Purchased / Sold)
-                SlidingFilterChipRow(
-                    options = statusFilters,
-                    selectedOption = uiState.globalSearchStatusFilter,
-                    onOptionSelected = onStatusFilterSelect,
-                    labelProvider = { status ->
-                        val count = when (status) {
-                            "Purchased" -> uiState.stockItems.size
-                            "Sold" -> uiState.soldItems.size
-                            else -> uiState.stockItems.size + uiState.soldItems.size
-                        }
-                        "$status ($count)"
-                    },
-                    testTagProvider = { status -> "search_status_chip_${status.lowercase()}" },
-                    showCheckmark = false,
-                    enableAnimation = uiState.animationsEnabled,
-                    leadingContent = {
-                        SectionHeader(
-                            text = "STATUS:",
-                            modifier = Modifier.padding(end = 2.dp)
-                        )
-                    }
-                )
             }
         }
 
-        // Results List or Empty State
+        // Results List (shown only when user searches)
         if (allEntries.isNotEmpty()) {
             items(allEntries, key = { it.uniqueKey }) { entry ->
                 SearchMobileResultCard(
                     entry = entry,
                     onClick = { selectedEntry = entry },
                     onDeleteClick = {
-                        if (entry.isSold) {
-                            entry.originalSoldId?.let(onDeleteSoldItem)
-                        } else {
-                            entry.originalStockItem?.let { onDeleteStockItem(it.id) }
-                        }
+                        entry.originalStockItem?.let { onDeleteStockItem(it.id) }
                     },
                     modifier = Modifier.animateItem(
                         fadeInSpec = tween(durationMillis = 250),
@@ -361,7 +256,7 @@ fun SearchScreen(
                     )
                 )
             }
-        } else {
+        } else if (query.isNotEmpty()) {
             item(key = "search_empty_state") {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -370,28 +265,13 @@ fun SearchScreen(
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = if (query.isNotEmpty()) {
-                                "No matching mobile found"
-                            } else {
-                                "No sold or purchased mobiles yet"
-                            },
+                            text = "No matching mobile found",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.txt,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = if (query.isNotEmpty()) {
-                                "Try searching with another IMEI, seller/customer name, or phone number."
-                            } else {
-                                "Buy or sell a phone to search its exact record by IMEI, name, or number."
-                            },
-                            fontSize = 11.5.sp,
-                            color = colors.sub,
                             textAlign = TextAlign.Center
                         )
                     }

@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -35,10 +36,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -2124,10 +2128,82 @@ fun SelectionChip(
     }
 }
 
+@Composable
+fun ExpandMoreArrowButton(
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String? = null
+) {
+    val colors = SohailTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.72f,
+            stiffness = 480f
+        ),
+        label = "expandArrowRotation"
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.88f else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.65f,
+            stiffness = 650f
+        ),
+        label = "expandArrowPressScale"
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .size(28.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(colors.prStart, colors.prEnd)))
+            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+    ) {
+        Canvas(
+            modifier = Modifier
+                .size(12.dp)
+                .graphicsLayer { rotationZ = rotation }
+        ) {
+            val w = size.width
+            val h = size.height
+            drawLine(
+                color = Color.White,
+                start = Offset(w * 0.34f, h * 0.20f),
+                end = Offset(w * 0.68f, h * 0.50f),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color.White,
+                start = Offset(w * 0.68f, h * 0.50f),
+                end = Offset(w * 0.34f, h * 0.80f),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
 /**
  * Horizontal filter chip strip with a spring-animated sliding pill indicator that glides
  * smoothly between chips when switching filters (similar to FloatingBottomDock).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SlidingFilterChipRow(
     options: List<String>,
@@ -2138,9 +2214,127 @@ fun SlidingFilterChipRow(
     testTagProvider: ((String) -> String)? = null,
     showCheckmark: Boolean = true,
     enableAnimation: Boolean = true,
+    collapsible: Boolean = false,
     leadingContent: (@Composable () -> Unit)? = null
 ) {
     val colors = SohailTheme.colors
+    var isExpanded by remember { mutableStateOf(false) }
+
+    if (collapsible && options.size > 1) {
+        val primaryOption = if (selectedOption in options) selectedOption else options.first()
+        val visibleOptions = if (isExpanded) {
+            options
+        } else {
+            listOf(primaryOption)
+        }
+        val expandProgress by animateFloatAsState(
+            targetValue = if (isExpanded) 1f else 0f,
+            animationSpec = if (enableAnimation) {
+                tween(durationMillis = 220, easing = FastOutSlowInEasing)
+            } else {
+                tween(0)
+            },
+            label = "collapsibleChipExpandProgress"
+        )
+
+        FlowRow(
+            modifier = modifier
+                .fillMaxWidth()
+                .animateContentSize(
+                    animationSpec = if (enableAnimation) {
+                        tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    } else {
+                        tween(0)
+                    }
+                ),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (leadingContent != null) {
+                Box(
+                    modifier = Modifier.height(34.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    leadingContent()
+                }
+            }
+
+            visibleOptions.forEach { option ->
+                val isSelected = selectedOption == option
+                val isExtraOption = option != primaryOption
+                val tag = testTagProvider?.invoke(option)
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .then(if (tag != null) Modifier.testTag(tag) else Modifier)
+                        .height(34.dp)
+                        .graphicsLayer {
+                            if (isExtraOption) {
+                                val p = expandProgress.coerceIn(0f, 1f)
+                                alpha = p
+                                val s = 0.90f + (0.10f * p)
+                                scaleX = s
+                                scaleY = s
+                            }
+                        }
+                        .clip(RoundedCornerShape(17.dp))
+                        .background(
+                            if (isSelected) {
+                                Brush.linearGradient(listOf(colors.prStart, colors.prEnd))
+                            } else {
+                                SolidColor(colors.kb)
+                            }
+                        )
+                        .border(
+                            1.dp,
+                            if (isSelected) Color.White.copy(alpha = 0.22f) else colors.kbd,
+                            RoundedCornerShape(17.dp)
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            onOptionSelected(option)
+                        }
+                        .padding(horizontal = 14.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (showCheckmark && isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Selected",
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Text(
+                            text = labelProvider(option),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) Color.White else colors.txt,
+                            fontFamily = FontFamily.SansSerif
+                        )
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier.height(34.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ExpandMoreArrowButton(
+                    expanded = isExpanded,
+                    onClick = { isExpanded = !isExpanded }
+                )
+            }
+        }
+        return
+    }
+
     val density = LocalDensity.current
     val chipBounds = remember { mutableStateMapOf<String, Pair<Float, Float>>() }
 

@@ -141,7 +141,7 @@ fun ExpensesScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                // CATEGORY Header & Sliding Pill Chips
+                // CATEGORY Header & Expandable Pill Chips
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionHeader(text = "CATEGORY")
                     SlidingFilterChipRow(
@@ -150,7 +150,8 @@ fun ExpensesScreen(
                         onOptionSelected = { selectedCategory = it },
                         testTagProvider = { cat -> "expense_cat_${cat.lowercase()}" },
                         showCheckmark = false,
-                        enableAnimation = uiState.animationsEnabled
+                        enableAnimation = uiState.animationsEnabled,
+                        collapsible = true
                     )
                 }
 

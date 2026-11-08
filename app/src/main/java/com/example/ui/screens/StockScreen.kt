@@ -143,22 +143,14 @@ fun StockScreen(
                     testTag = "stock_back_button"
                 )
 
-                val animatedStockCount = rememberAnimatedInt(stockItems.size)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Stock",
-                        fontSize = 18.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.txt,
-                        lineHeight = 21.sp
-                    )
-                    Text(
-                        text = "$animatedStockCount phones in stock · Tap any phone to view details",
-                        fontSize = 10.5.sp,
-                        color = colors.sub,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
+                Text(
+                    text = "Stock",
+                    fontSize = 18.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.txt,
+                    lineHeight = 21.sp,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -172,7 +164,7 @@ fun StockScreen(
             )
         }
 
-        // Filter Header & Sliding Pill Filter Chips
+        // Filter Header & Expandable Pill Filter Chips
         item(key = "stock_filter_chips") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader(text = "FILTER")
@@ -183,7 +175,8 @@ fun StockScreen(
                     testTagProvider = { filter ->
                         "filter_chip_${filter.lowercase().replace(" ", "_").replace("-", "_")}"
                     },
-                    showCheckmark = false
+                    showCheckmark = false,
+                    collapsible = true
                 )
             }
         }
@@ -222,13 +215,6 @@ fun StockScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.txt,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (searchQuery.isNotEmpty() || selectedFilter != "All") "Try another search or filter." else "Buy a phone and it will show up here ready to view or sell.",
-                            fontSize = 11.5.sp,
-                            color = colors.sub,
                             textAlign = TextAlign.Center
                         )
                     }

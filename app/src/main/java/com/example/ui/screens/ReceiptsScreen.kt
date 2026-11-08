@@ -372,7 +372,7 @@ fun ReceiptsScreen(
                     testTag = "receipts_search_input"
                 )
 
-                // Receipt Type Filter (All / Sales / Purchase) with Sliding Pill Indicator
+                // Receipt Type Filter (All / Sales / Purchase) with Expandable Arrow
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = "RECEIPT TYPE",
@@ -387,11 +387,12 @@ fun ReceiptsScreen(
                         onOptionSelected = viewModel::updateReceiptTypeFilter,
                         testTagProvider = { typeOpt -> "receipt_type_filter_${typeOpt.lowercase()}" },
                         showCheckmark = false,
-                        enableAnimation = uiState.animationsEnabled
+                        enableAnimation = uiState.animationsEnabled,
+                        collapsible = true
                     )
                 }
 
-                // Date Filter with Sliding Pill Indicator
+                // Date Filter with Expandable Arrow
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -429,11 +430,12 @@ fun ReceiptsScreen(
                             "receipt_date_filter_${dateOpt.lowercase().replace(" ", "_")}"
                         },
                         showCheckmark = false,
-                        enableAnimation = uiState.animationsEnabled
+                        enableAnimation = uiState.animationsEnabled,
+                        collapsible = true
                     )
                 }
 
-                // Payment Status Filter with Sliding Pill Indicator
+                // Payment Status Filter with Expandable Arrow
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = "PAYMENT STATUS",
@@ -448,7 +450,8 @@ fun ReceiptsScreen(
                         onOptionSelected = viewModel::updateReceiptStatusFilter,
                         testTagProvider = { statusOpt -> "receipt_status_filter_${statusOpt.lowercase()}" },
                         showCheckmark = false,
-                        enableAnimation = uiState.animationsEnabled
+                        enableAnimation = uiState.animationsEnabled,
+                        collapsible = true
                     )
                 }
             }

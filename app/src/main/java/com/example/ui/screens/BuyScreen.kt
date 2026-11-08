@@ -7,6 +7,8 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -68,6 +71,7 @@ import com.example.ui.AppUiState
 import com.example.ui.AppViewModel
 import com.example.ui.components.ChevronLeftIcon
 import com.example.ui.components.CustomInputDialog
+import com.example.ui.components.ExpandMoreArrowButton
 import com.example.ui.components.FormCaption
 import com.example.ui.components.FullScreenPhotoDialog
 import com.example.ui.components.GlassActionButton
@@ -1163,18 +1167,65 @@ fun BuyScreen(
                         color = colors.txt
                     )
 
+                    var isAccessoriesExpanded by remember { mutableStateOf(false) }
+                    val firstAccessory = PhoneCatalog.ALL_ACCESSORIES.firstOrNull()
+                    val visibleAccessories = if (isAccessoriesExpanded) {
+                        PhoneCatalog.ALL_ACCESSORIES
+                    } else {
+                        listOfNotNull(firstAccessory)
+                    }
+                    val accessoriesExpandProgress by animateFloatAsState(
+                        targetValue = if (isAccessoriesExpanded) 1f else 0f,
+                        animationSpec = if (uiState.animationsEnabled) {
+                            tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                        } else {
+                            tween(0)
+                        },
+                        label = "accessoriesExpandProgress"
+                    )
+
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize(
+                                animationSpec = if (uiState.animationsEnabled) {
+                                    tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                                } else {
+                                    tween(0)
+                                }
+                            ),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PhoneCatalog.ALL_ACCESSORIES.forEach { acc ->
+                        visibleAccessories.forEach { acc ->
                             val isSelected = f.accessories[acc] == true
+                            val isExtraAcc = acc != firstAccessory
                             SelectionChip(
                                 label = acc,
                                 selected = isSelected,
                                 onClick = { viewModel.toggleAccessory(acc) },
-                                showCheckmark = true
+                                showCheckmark = true,
+                                modifier = if (isExtraAcc) {
+                                    Modifier.graphicsLayer {
+                                        val p = accessoriesExpandProgress.coerceIn(0f, 1f)
+                                        alpha = p
+                                        val s = 0.90f + (0.10f * p)
+                                        scaleX = s
+                                        scaleY = s
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                        }
+                        Box(
+                            modifier = Modifier.height(34.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ExpandMoreArrowButton(
+                                expanded = isAccessoriesExpanded,
+                                onClick = { isAccessoriesExpanded = !isAccessoriesExpanded },
+                                testTag = "toggle_accessories_arrow"
                             )
                         }
                     }
